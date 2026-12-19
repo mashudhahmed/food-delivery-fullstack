@@ -76,3 +76,7 @@ services:
         value: 5242880
       - key: ALLOWED_FILE_TYPES
         value: image/jpeg,image/png,image/jpg,image/webp
+      - key: REDIS_URL
+        sync: false
+      - key: SENTRY_DSN
+        sync: false

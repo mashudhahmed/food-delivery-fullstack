@@ -228,15 +228,15 @@ export default function AgentSchedulePage() {
 
   const totalWeeklyHours = useMemo(() => {
     // Sum hours for shifts within the next 7 days or today
-    const now = new Date();
-    const sevenDaysLater = new Date(Date.now() + 7 * 86400000);
+    const startOfToday = new Date(todayStr + 'T00:00:00');
+    const sevenDaysLater = new Date(startOfToday.getTime() + 7 * 86400000);
     return shifts
       .filter((s) => {
         const d = new Date(s.date + 'T00:00:00');
-        return d >= new Date(now.getFullYear(), now.getMonth(), now.getDate()) && d <= sevenDaysLater;
+        return d >= startOfToday && d <= sevenDaysLater;
       })
       .reduce((sum, s) => sum + calculateShiftHours(s.startTime, s.endTime), 0);
-  }, [shifts]);
+  }, [shifts, todayStr]);
 
   const upcomingShifts = useMemo(() => {
     return shifts

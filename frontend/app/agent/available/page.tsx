@@ -38,7 +38,10 @@ export default function AgentAvailablePage() {
   const [isOnline, setIsOnline] = useState(true);
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
   const soundRef = useRef(soundEnabled);
-  soundRef.current = soundEnabled;
+
+  useEffect(() => {
+    soundRef.current = soundEnabled;
+  }, [soundEnabled]);
 
   const fetchAvailable = useCallback(async (isManual = false) => {
     try {
