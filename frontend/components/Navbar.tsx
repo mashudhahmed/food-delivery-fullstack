@@ -1118,8 +1118,15 @@ export default function Navbar() {
   };
 
   // ========== DASHBOARD NAVBAR (ADMIN, OWNER, AGENT PORTALS) ==========
-  if (isDashboardPage && user?.role) {
-    const userRole = user?.role || 'admin';
+  if (isDashboardPage) {
+    const inferredRole = pathname?.startsWith('/admin')
+      ? 'admin'
+      : pathname?.startsWith('/owner')
+        ? 'owner'
+        : pathname?.startsWith('/agent')
+          ? 'agent'
+          : 'admin';
+    const userRole = user?.role || inferredRole;
     const dashboardPath = `/${userRole}/dashboard`;
     const portalTitle =
       userRole === 'admin'
