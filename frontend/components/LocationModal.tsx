@@ -14,7 +14,8 @@ import {
 import { useAddressStore } from '@/stores/addressStore';
 import toast from 'react-hot-toast';
 import dynamic from 'next/dynamic';
-import '@/lib/leaflet-icons';
+import 'leaflet/dist/leaflet.css';
+import L from '@/lib/leaflet-icons';
 
 const MapContainer = dynamic(
   () => import('react-leaflet').then((mod) => mod.MapContainer),
@@ -32,6 +33,9 @@ const Popup = dynamic(
   () => import('react-leaflet').then((mod) => mod.Popup),
   { ssr: false },
 );
+const MapClickHandler = dynamic(() => import('./MapClickHandler'), {
+  ssr: false,
+});
 
 interface LocationModalProps {
   isOpen: boolean;
@@ -56,6 +60,22 @@ export default function LocationModal({ isOpen, onClose }: LocationModalProps) {
   const [selectedLng, setSelectedLng] = useState(90.4125);
   const [selectedAddress, setSelectedAddress] = useState('');
   const [isClient, setIsClient] = useState(false);
+
+  const pinIcon =
+    typeof window !== 'undefined' && L?.divIcon
+      ? L.divIcon({
+          className: 'custom-location-pin',
+          html: `<div style="display:flex;align-items:center;justify-content:center;width:36px;height:36px;transform:translate(-50%,-100%);">
+            <svg xmlns="http://www.w3.org/2000/svg" width="34" height="34" viewBox="0 0 24 24" fill="#f97316" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 3px 6px rgba(0,0,0,0.35));">
+              <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
+              <circle cx="12" cy="10" r="3" fill="#ffffff"/>
+            </svg>
+          </div>`,
+          iconSize: [0, 0],
+          iconAnchor: [0, 0],
+          popupAnchor: [0, -34],
+        })
+      : undefined;
 
   useEffect(() => {
     setIsClient(true);
@@ -97,7 +117,7 @@ export default function LocationModal({ isOpen, onClose }: LocationModalProps) {
       const response = await fetch(
         `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
           searchTerm,
-        )}&limit=5&addressdetails=1`,
+        )}&limit=5&addressdetails=1&accept-language=en`,
       );
       const data = await response.json();
       setSearchResults(data);
@@ -123,7 +143,7 @@ export default function LocationModal({ isOpen, onClose }: LocationModalProps) {
         setSelectedLng(longitude);
         try {
           const response = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`,
+            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&accept-language=en`,
           );
           const data = await response.json();
           setSelectedAddress(data.display_name || 'Current Location');
@@ -310,21 +330,39 @@ export default function LocationModal({ isOpen, onClose }: LocationModalProps) {
           ) : (
             <div className="p-5 space-y-4">
               {/* Map */}
-              <div className="h-72 rounded-2xl overflow-hidden border border-slate-200">
+              <div className="h-72 rounded-2xl overflow-hidden border border-slate-200 bg-slate-50">
                 <MapContainer
                   center={[selectedLat, selectedLng]}
-                  zoom={15}
+                  zoom={16}
                   style={{ height: '100%', width: '100%' }}
                   scrollWheelZoom
                 >
                   <TileLayer
-                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                    url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
                     attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
                     maxZoom={19}
+                  />
+                  <MapClickHandler
+                    onSelectPosition={async (lat, lng) => {
+                      setSelectedLat(lat);
+                      setSelectedLng(lng);
+                      try {
+                        const response = await fetch(
+                          `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&accept-language=en`,
+                        );
+                        const data = await response.json();
+                        setSelectedAddress(
+                          data.display_name || `${lat.toFixed(5)}, ${lng.toFixed(5)}`,
+                        );
+                      } catch {
+                        setSelectedAddress(`${lat.toFixed(5)}, ${lng.toFixed(5)}`);
+                      }
+                    }}
                   />
                   <Marker
                     position={[selectedLat, selectedLng]}
                     draggable
+                    {...(pinIcon ? { icon: pinIcon } : {})}
                     eventHandlers={{
                       dragend: async (e) => {
                         const marker = e.target;
@@ -333,7 +371,7 @@ export default function LocationModal({ isOpen, onClose }: LocationModalProps) {
                         setSelectedLng(position.lng);
                         try {
                           const response = await fetch(
-                            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${position.lat}&lon=${position.lng}`,
+                            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${position.lat}&lon=${position.lng}&accept-language=en`,
                           );
                           const data = await response.json();
                           setSelectedAddress(
@@ -345,7 +383,7 @@ export default function LocationModal({ isOpen, onClose }: LocationModalProps) {
                       },
                     }}
                   >
-                    <Popup>Drag to adjust</Popup>
+                    <Popup>Click map or drag pin to exact spot</Popup>
                   </Marker>
                 </MapContainer>
               </div>

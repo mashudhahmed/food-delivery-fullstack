@@ -84,6 +84,11 @@ textarea {
   height: 100%;
   z-index: 0;
   border-radius: var(--radius);
+  background: #f8fafc;
+}
+
+.leaflet-tile-pane {
+  filter: grayscale(85%) brightness(1.06) contrast(0.95);
 }
 
 .leaflet-control-attribution {
