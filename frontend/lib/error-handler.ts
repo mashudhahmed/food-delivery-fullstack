@@ -204,10 +204,10 @@ export function logError(error: unknown, context?: string): void {
     return;
   }
 
-  // Development: one grouped, expandable log instead of two separate
-  // console.error calls with overlapping information.
+  // Development: one grouped, expandable warning so Next.js DevTools does not
+  // pop a blocking Console Error overlay for handled API responses.
   console.groupCollapsed(`${prefix} ${parsed.statusCode} — ${parsed.message}`);
-  console.error('Parsed:', parsed);
-  console.error('Raw (sanitized):', sanitizeForLogging(error));
+  console.warn('Parsed:', parsed);
+  console.warn('Raw (sanitized):', sanitizeForLogging(error));
   console.groupEnd();
 }

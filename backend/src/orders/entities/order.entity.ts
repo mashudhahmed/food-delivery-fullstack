@@ -22,6 +22,13 @@ export enum OrderStatus {
   CANCELLED = 'cancelled',
 }
 
+export enum PaymentStatus {
+  PENDING = 'pending',
+  PAID = 'paid',
+  FAILED = 'failed',
+  REFUNDED = 'refunded',
+}
+
 @Entity('orders')
 export class Order {
   @PrimaryGeneratedColumn('uuid')
@@ -84,6 +91,16 @@ export class Order {
 
   @Column({ nullable: true })
   paymentMethod: string | null;
+
+  @Column({
+    type: 'enum',
+    enum: PaymentStatus,
+    default: PaymentStatus.PENDING,
+  })
+  paymentStatus: PaymentStatus;
+
+  @Column({ type: 'varchar', length: 120, nullable: true })
+  paymentTransactionId: string | null;
 
   @OneToMany(() => OrderItem, (orderItem) => orderItem.order, {
     cascade: true,

@@ -46,7 +46,7 @@ export const useNotificationStore = create<NotificationStore>((set, get) => ({
         loading: false,
       });
     } catch (error) {
-      console.error('Failed to fetch notifications:', error);
+      console.warn('Failed to fetch notifications:', error);
       // ✅ Set empty array on error to prevent crashes
       set({ notifications: [], unreadCount: 0, loading: false });
     }

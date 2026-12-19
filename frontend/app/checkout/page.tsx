@@ -17,12 +17,13 @@ export default function CheckoutPage() {
   const { selectedAddress, setIsLocationModalOpen, isLocationModalOpen } =
     useAddressStore();
 
-  const [paymentMethod, setPaymentMethod] = useState<'cash' | 'card' | 'bkash'>('cash');
+  const [paymentMethod, setPaymentMethod] = useState<'cash' | 'card' | 'mfs'>('cash');
+  const [mfsProvider, setMfsProvider] = useState<'bkash' | 'nagad' | 'rocket' | 'upay'>('bkash');
   const [cardNumber, setCardNumber] = useState('');
   const [cardHolder, setCardHolder] = useState('');
   const [cardExpiry, setCardExpiry] = useState('');
   const [cardCvv, setCardCvv] = useState('');
-  const [bkashNumber, setBkashNumber] = useState('');
+  const [mfsNumber, setMfsNumber] = useState('');
   const [notes, setNotes] = useState('');
   const [contactPhone, setContactPhone] = useState('');
   const [loading, setLoading] = useState(false);
@@ -104,15 +105,43 @@ export default function CheckoutPage() {
       }
     }
 
-    if (paymentMethod === 'bkash') {
-      const cleanBkash = bkashNumber.replace(/\s+/g, '');
-      if (!/^01[3-9]\d{8}$/.test(cleanBkash)) {
-        toast.error('Please enter a valid 11-digit bKash number (e.g. 01712345678)');
+    if (paymentMethod === 'mfs') {
+      const cleanMfs = mfsNumber.replace(/\s+/g, '');
+      if (!/^01[3-9]\d{8}$/.test(cleanMfs)) {
+        toast.error(`Please enter a valid 11-digit ${mfsProvider.toUpperCase()} number (e.g. 01712345678)`);
         return;
       }
     }
 
+    const effectivePaymentMethod = paymentMethod === 'mfs' ? mfsProvider : paymentMethod;
+    const accountHint =
+      paymentMethod === 'card'
+        ? cardNumber.replace(/\s+/g, '').slice(-4)
+        : paymentMethod === 'mfs'
+          ? mfsNumber.replace(/\s+/g, '')
+          : undefined;
+
     setLoading(true);
+
+    const processOnlinePayment = async (targetOrderIds: string[]) => {
+      if (effectivePaymentMethod === 'cash' || targetOrderIds.length === 0) return;
+      const intentRes = await api.post('/payments/intent', {
+        orderIds: targetOrderIds,
+        paymentMethod: effectivePaymentMethod,
+        accountHint,
+      });
+      const intent = intentRes.data?.data ?? intentRes.data;
+      const confirmRes = await api.post('/payments/confirm', {
+        orderIds: targetOrderIds,
+        intentId: intent.intentId,
+        paymentMethod: effectivePaymentMethod,
+        accountHint,
+      });
+      const confirmed = confirmRes.data?.data ?? confirmRes.data;
+      if (confirmed?.transactionId) {
+        toast.success(`Payment verified (${confirmed.transactionId})`);
+      }
+    };
 
     try {
       if (uniqueRestaurantIds.length > 1) {
@@ -128,7 +157,7 @@ export default function CheckoutPage() {
               })),
           })),
           deliveryAddress: addressText,
-          paymentMethod,
+          paymentMethod: effectivePaymentMethod,
           deliveryInstructions: notes.trim() || undefined,
           customerInfo,
         };
@@ -136,6 +165,8 @@ export default function CheckoutPage() {
         const res = await api.post('/orders/multi', multiPayload);
         const result = res.data?.data || res.data;
         const orderIds = result?.summary?.orderIds || result?.orders?.map((o: any) => o.id) || [];
+
+        await processOnlinePayment(orderIds);
 
         clearCart();
         toast.success(result?.message || 'Orders placed successfully!');
@@ -153,7 +184,7 @@ export default function CheckoutPage() {
             quantity: i.quantity,
           })),
           deliveryAddress: addressText,
-          paymentMethod,
+          paymentMethod: effectivePaymentMethod,
           deliveryInstructions: notes.trim() || undefined,
           customerInfo,
         };
@@ -167,6 +198,8 @@ export default function CheckoutPage() {
           console.error('Unexpected order response', res.data);
           return;
         }
+
+        await processOnlinePayment([orderId]);
 
         clearCart();
         toast.success('Order placed successfully!');
@@ -319,25 +352,25 @@ export default function CheckoutPage() {
             </div>
           </button>
 
-          {/* bKash */}
+          {/* MFS (Mobile Banking) */}
           <button
             type="button"
-            onClick={() => setPaymentMethod('bkash')}
+            onClick={() => setPaymentMethod('mfs')}
             className={`p-3.5 rounded-xl border text-left transition flex flex-col justify-between ${
-              paymentMethod === 'bkash'
+              paymentMethod === 'mfs'
                 ? 'border-pink-500 bg-pink-50/40 ring-1 ring-pink-500'
                 : 'border-gray-200 hover:border-gray-300'
             }`}
           >
             <div className="flex items-center justify-between mb-2">
-              <span className={`p-2 rounded-lg ${paymentMethod === 'bkash' ? 'bg-pink-100 text-pink-600' : 'bg-gray-100 text-gray-500'}`}>
+              <span className={`p-2 rounded-lg ${paymentMethod === 'mfs' ? 'bg-pink-100 text-pink-600' : 'bg-gray-100 text-gray-500'}`}>
                 <Smartphone className="w-4 h-4" />
               </span>
-              {paymentMethod === 'bkash' && <span className="w-2 h-2 rounded-full bg-pink-500" />}
+              {paymentMethod === 'mfs' && <span className="w-2 h-2 rounded-full bg-pink-500" />}
             </div>
             <div>
-              <p className="font-semibold text-sm text-gray-800">bKash</p>
-              <p className="text-xs text-gray-400 mt-0.5">Direct mobile payment</p>
+              <p className="font-semibold text-sm text-gray-800">MFS Wallet</p>
+              <p className="text-xs text-gray-400 mt-0.5">bKash, Nagad, Rocket, Upay</p>
             </div>
           </button>
         </div>
@@ -412,29 +445,53 @@ export default function CheckoutPage() {
           </div>
         )}
 
-        {/* bKash Details Form */}
-        {paymentMethod === 'bkash' && (
-          <div className="p-4 bg-pink-50/50 border border-pink-200 rounded-xl space-y-3 animate-in fade-in duration-200">
+        {/* MFS Details Form */}
+        {paymentMethod === 'mfs' && (
+          <div className="p-4 bg-pink-50/40 border border-pink-200 rounded-xl space-y-3 animate-in fade-in duration-200">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-pink-700 uppercase tracking-wider">bKash Mobile Account</span>
+              <span className="text-xs font-semibold text-pink-700 uppercase tracking-wider">Select MFS Provider</span>
               <span className="text-[11px] text-pink-600 font-medium bg-pink-100 px-2 py-0.5 rounded-full">
-                Instant Checkout
+                Instant Verification
               </span>
             </div>
 
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {[
+                { id: 'bkash' as const, label: 'bKash', activeClass: 'border-pink-500 bg-pink-100/70 text-pink-800' },
+                { id: 'nagad' as const, label: 'Nagad', activeClass: 'border-orange-500 bg-orange-100/70 text-orange-800' },
+                { id: 'rocket' as const, label: 'Rocket', activeClass: 'border-purple-500 bg-purple-100/70 text-purple-800' },
+                { id: 'upay' as const, label: 'Upay', activeClass: 'border-sky-500 bg-sky-100/70 text-sky-800' },
+              ].map((provider) => (
+                <button
+                  key={provider.id}
+                  type="button"
+                  onClick={() => setMfsProvider(provider.id)}
+                  className={`py-2 px-3 rounded-lg border text-xs font-bold transition ${
+                    mfsProvider === provider.id
+                      ? provider.activeClass
+                      : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300'
+                  }`}
+                >
+                  {provider.label}
+                </button>
+              ))}
+            </div>
+
             <div>
-              <label className="block text-xs text-pink-800 mb-1">bKash Account Number</label>
+              <label className="block text-xs text-slate-700 font-medium mb-1">
+                {mfsProvider.charAt(0).toUpperCase() + mfsProvider.slice(1)} Account Number
+              </label>
               <input
                 type="text"
                 placeholder="01712345678"
                 maxLength={11}
-                value={bkashNumber}
-                onChange={(e) => setBkashNumber(e.target.value.replace(/\D/g, '').slice(0, 11))}
+                value={mfsNumber}
+                onChange={(e) => setMfsNumber(e.target.value.replace(/\D/g, '').slice(0, 11))}
                 className="w-full px-3 py-2 bg-white border border-pink-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-pink-500/20 focus:border-pink-500 font-mono"
               />
             </div>
-            <p className="text-xs text-pink-600">
-              You will be prompted to enter your bKash PIN on your handset or simulate approval upon placing the order.
+            <p className="text-xs text-pink-700">
+              Your {mfsProvider.toUpperCase()} payment will be verified securely upon placing the order.
             </p>
           </div>
         )}

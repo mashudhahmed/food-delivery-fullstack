@@ -12,6 +12,7 @@ import { UsersModule } from './users/users.module';
 import { RestaurantsModule } from './restaurants/restaurants.module';
 import { MenuModule } from './menu/menu.module';
 import { OrdersModule } from './orders/orders.module';
+import { PaymentsModule } from './payments/payments.module';
 import { ReviewsModule } from './reviews/reviews.module';
 import { MailModule } from './mail/mail.module';
 import { UploadsModule } from './uploads/uploads.module';
@@ -163,6 +164,7 @@ const isProd = process.env.NODE_ENV === 'production';
     RestaurantsModule,
     MenuModule,
     OrdersModule,
+    PaymentsModule,
     ReviewsModule,
     MailModule,
     UploadsModule,
