@@ -1,43 +1,35 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { AppModule } from '../src/app.module';
+import { createTestApp } from './test-app.helper';
 
 describe('Orders (e2e)', () => {
   let app: INestApplication;
-  let customerToken: string;
 
   beforeAll(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-
-    app = moduleFixture.createNestApplication();
-    app.setGlobalPrefix('api');
-    app.useGlobalPipes(
-      new ValidationPipe({
-        whitelist: true,
-        transform: true,
-        forbidNonWhitelisted: true,
-      }),
-    );
-    await app.init();
-
-    // Login as a test customer first (you need a seeded customer)
-    // const loginRes = await request(app.getHttpServer())
-    //   .post('/api/auth/login')
-    //   .send({ email: 'customer@test.com', password: '...' });
-    // customerToken = loginRes.body.data.accessToken;
+    app = await createTestApp();
   });
 
   afterAll(async () => {
     await app.close();
   });
 
-  it('should reject order without auth', () => {
+  it('should reject order creation without auth', () => {
     return request(app.getHttpServer())
-      .post('/api/orders')
+      .post('/api/v1/orders')
       .send({})
+      .expect(401);
+  });
+
+  it('should reject multi-order creation without auth', () => {
+    return request(app.getHttpServer())
+      .post('/api/v1/orders/multi')
+      .send({})
+      .expect(401);
+  });
+
+  it('should reject agent available orders without auth', () => {
+    return request(app.getHttpServer())
+      .get('/api/v1/orders/available')
       .expect(401);
   });
 });
