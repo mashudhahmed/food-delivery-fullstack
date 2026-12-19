@@ -48,10 +48,23 @@ export default function OwnerLayout({
   const router = useRouter();
   const pathname = usePathname();
   const [user, setUser] = useState<any>(null);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [reportsOpen, setReportsOpen] = useState(
     () => pathname?.startsWith('/owner/reports') ?? false,
   );
+
+  useEffect(() => {
+    const syncSidebar = () => setSidebarOpen(window.innerWidth >= 1024);
+    syncSidebar();
+    window.addEventListener('resize', syncSidebar);
+    return () => window.removeEventListener('resize', syncSidebar);
+  }, []);
+
+  const closeOnMobile = () => {
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      setSidebarOpen(false);
+    }
+  };
 
   useEffect(() => {
     const currentUser = auth.getCurrentUser();
@@ -89,6 +102,15 @@ export default function OwnerLayout({
         {sidebarOpen ? <X className="w-5 h-5 text-gray-700" /> : <MenuIcon className="w-5 h-5 text-gray-700" />}
       </button>
 
+      {/* Mobile Backdrop */}
+      {sidebarOpen && (
+        <div
+          onClick={() => setSidebarOpen(false)}
+          className="lg:hidden fixed inset-0 bg-black/30 backdrop-blur-[1px] z-20"
+          aria-hidden="true"
+        />
+      )}
+
       {/* Sidebar - Navigation ONLY (NO settings, NO logout). Starts below the
           global Navbar (top: NAVBAR_HEIGHT, not top-0) so it no longer
           overlaps it. */}
@@ -110,6 +132,7 @@ export default function OwnerLayout({
               <Link
                 key={item.id}
                 href={item.path}
+                onClick={closeOnMobile}
                 className={`group relative w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-150 ${
                   isActive
                     ? 'bg-orange-50 text-orange-600'
@@ -176,6 +199,7 @@ export default function OwnerLayout({
                     <Link
                       key={sub.id}
                       href={sub.path}
+                      onClick={closeOnMobile}
                       className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors ${
                         subActive
                           ? 'bg-orange-50 text-orange-600 font-semibold'
@@ -199,7 +223,7 @@ export default function OwnerLayout({
           sidebarOpen ? 'lg:ml-64' : 'lg:ml-20'
         }`}
       >
-        <div className="p-6">{children}</div>
+        <div className="p-4 pt-16 sm:p-6 sm:pt-16 lg:pt-6">{children}</div>
       </main>
     </div>
   );

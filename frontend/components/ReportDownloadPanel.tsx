@@ -177,7 +177,7 @@ export default function ReportDownloadPanel({
 
   return (
     <div className="max-w-3xl space-y-6">
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6">
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-start gap-3.5">
             <div className="w-11 h-11 rounded-xl bg-orange-50 border border-orange-100 flex items-center justify-center shrink-0">
@@ -187,7 +187,7 @@ export default function ReportDownloadPanel({
               <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-orange-50 text-orange-600 uppercase tracking-wide mb-1.5">
                 {role} Report
               </span>
-              <h1 className="text-2xl font-bold text-gray-900">{config.title}</h1>
+              <h1 className="text-xl sm:text-2xl font-bold text-gray-900">{config.title}</h1>
               <p className="text-sm text-gray-500 mt-1">{config.description}</p>
             </div>
           </div>
@@ -425,7 +425,7 @@ export default function ReportDownloadPanel({
               type="button"
               onClick={handleDownload}
               disabled={downloading}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-orange-500 hover:bg-orange-600 disabled:opacity-60 text-white text-sm font-semibold rounded-xl shadow-sm transition-colors"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-orange-500 hover:bg-orange-600 disabled:opacity-60 text-white text-sm font-semibold rounded-xl shadow-sm transition-colors"
             >
               <Download className="w-4 h-4" />
               {downloading ? 'Generating...' : `Download ${format.toUpperCase()}`}

@@ -242,40 +242,44 @@ export default function OrdersPage() {
             <h1 className="text-2xl font-bold text-gray-900">My Orders</h1>
             <p className="text-sm text-gray-500 mt-1">Track and manage your orders</p>
           </div>
-          <div className="flex flex-wrap items-center gap-2 bg-white p-2.5 rounded-xl border border-gray-200 shadow-sm">
-            <input
-              type="date"
-              value={exportFrom}
-              onChange={(e) => setExportFrom(e.target.value)}
-              aria-label="Export from date"
-              className="px-2.5 py-1.5 text-xs border border-gray-200 rounded-lg text-gray-700 focus:outline-none focus:ring-2 focus:ring-orange-500"
-            />
-            <span className="text-xs text-gray-400">to</span>
-            <input
-              type="date"
-              value={exportTo}
-              onChange={(e) => setExportTo(e.target.value)}
-              aria-label="Export to date"
-              className="px-2.5 py-1.5 text-xs border border-gray-200 rounded-lg text-gray-700 focus:outline-none focus:ring-2 focus:ring-orange-500"
-            />
-            <button
-              type="button"
-              disabled={exporting}
-              onClick={() => handleExportOrders('xlsx')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-orange-500 hover:bg-orange-600 disabled:opacity-60 text-white text-xs font-semibold rounded-lg transition"
-            >
-              <Download className="w-3.5 h-3.5" />
-              Export XLSX
-            </button>
-            <button
-              type="button"
-              disabled={exporting}
-              onClick={() => handleExportOrders('csv')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gray-100 hover:bg-gray-200 disabled:opacity-60 text-gray-700 text-xs font-semibold rounded-lg transition"
-            >
-              <Download className="w-3.5 h-3.5" />
-              CSV
-            </button>
+          <div className="w-full lg:w-auto flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 bg-white p-2.5 rounded-xl border border-gray-200 shadow-sm">
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <input
+                type="date"
+                value={exportFrom}
+                onChange={(e) => setExportFrom(e.target.value)}
+                aria-label="Export from date"
+                className="flex-1 sm:flex-initial px-2.5 py-1.5 text-xs border border-gray-200 rounded-lg text-gray-700 focus:outline-none focus:ring-2 focus:ring-orange-500"
+              />
+              <span className="text-xs text-gray-400">to</span>
+              <input
+                type="date"
+                value={exportTo}
+                onChange={(e) => setExportTo(e.target.value)}
+                aria-label="Export to date"
+                className="flex-1 sm:flex-initial px-2.5 py-1.5 text-xs border border-gray-200 rounded-lg text-gray-700 focus:outline-none focus:ring-2 focus:ring-orange-500"
+              />
+            </div>
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <button
+                type="button"
+                disabled={exporting}
+                onClick={() => handleExportOrders('xlsx')}
+                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-orange-500 hover:bg-orange-600 disabled:opacity-60 text-white text-xs font-semibold rounded-lg transition"
+              >
+                <Download className="w-3.5 h-3.5" />
+                Export XLSX
+              </button>
+              <button
+                type="button"
+                disabled={exporting}
+                onClick={() => handleExportOrders('csv')}
+                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-gray-100 hover:bg-gray-200 disabled:opacity-60 text-gray-700 text-xs font-semibold rounded-lg transition"
+              >
+                <Download className="w-3.5 h-3.5" />
+                CSV
+              </button>
+            </div>
           </div>
         </div>
 
