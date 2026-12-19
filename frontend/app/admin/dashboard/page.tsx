@@ -22,6 +22,8 @@ import {
   Activity,
   CheckCircle2,
   XCircle,
+  Megaphone,
+  X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
@@ -149,6 +151,14 @@ export default function DashboardPage() {
   const [recentActivities, setRecentActivities] = useState<ActivityItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [showBroadcastModal, setShowBroadcastModal] = useState(false);
+  const [sendingBroadcast, setSendingBroadcast] = useState(false);
+  const [broadcastForm, setBroadcastForm] = useState({
+    title: '',
+    message: '',
+    type: 'info' as 'info' | 'success' | 'warning' | 'error',
+    targetRole: 'all' as 'all' | 'customer' | 'owner' | 'agent',
+  });
 
   const fetchDashboardData = useCallback(async () => {
     try {
@@ -198,6 +208,26 @@ export default function DashboardPage() {
   const handleManualRefresh = () => {
     setRefreshing(true);
     fetchDashboardData();
+  };
+
+  const handleSendBroadcast = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!broadcastForm.title.trim() || !broadcastForm.message.trim()) {
+      toast.error('Title and message are required');
+      return;
+    }
+    setSendingBroadcast(true);
+    try {
+      const res = await api.post('/admin/notifications', broadcastForm);
+      const data = res.data?.data ?? res.data;
+      toast.success(data?.message || 'Announcement sent!');
+      setShowBroadcastModal(false);
+      setBroadcastForm({ title: '', message: '', type: 'info', targetRole: 'all' });
+    } catch {
+      toast.error('Failed to send announcement');
+    } finally {
+      setSendingBroadcast(false);
+    }
   };
 
   const totalPending = (stats.pendingOwners || 0) + (stats.pendingAgents || 0);
@@ -253,7 +283,14 @@ export default function DashboardPage() {
             Real-time platform metrics, dispatch health, and operational triage
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <button
+            type="button"
+            onClick={() => setShowBroadcastModal(true)}
+            className="flex items-center gap-2 px-3.5 py-2 text-sm font-medium text-white bg-orange-500 hover:bg-orange-600 rounded-xl transition cursor-pointer shadow-xs"
+          >
+            <Megaphone className="w-4 h-4" /> Send Announcement
+          </button>
           <button
             onClick={handleManualRefresh}
             className="flex items-center gap-2 px-3.5 py-2 text-sm font-medium text-gray-600 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 transition cursor-pointer shadow-xs"
@@ -541,6 +578,109 @@ export default function DashboardPage() {
           </BarChart>
         </ResponsiveContainer>
       </div>
+
+      {/* Broadcast Announcement Modal */}
+      {showBroadcastModal && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-gray-100">
+            <div className="flex items-center justify-between pb-4 border-b border-gray-100 mb-4">
+              <div className="flex items-center gap-2">
+                <Megaphone className="w-5 h-5 text-orange-500" />
+                <h3 className="text-lg font-bold text-gray-900">Send Announcement</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowBroadcastModal(false)}
+                className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSendBroadcast} className="space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">Audience</label>
+                  <select
+                    value={broadcastForm.targetRole}
+                    onChange={(e) =>
+                      setBroadcastForm({
+                        ...broadcastForm,
+                        targetRole: e.target.value as 'all' | 'customer' | 'owner' | 'agent',
+                      })
+                    }
+                    className="w-full px-3 py-2 text-sm border border-gray-200 rounded-xl focus:outline-none focus:border-orange-500"
+                  >
+                    <option value="all">All Users</option>
+                    <option value="customer">Customers Only</option>
+                    <option value="owner">Owners Only</option>
+                    <option value="agent">Couriers Only</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">Type</label>
+                  <select
+                    value={broadcastForm.type}
+                    onChange={(e) =>
+                      setBroadcastForm({
+                        ...broadcastForm,
+                        type: e.target.value as 'info' | 'success' | 'warning' | 'error',
+                      })
+                    }
+                    className="w-full px-3 py-2 text-sm border border-gray-200 rounded-xl focus:outline-none focus:border-orange-500"
+                  >
+                    <option value="info">Info</option>
+                    <option value="success">Success</option>
+                    <option value="warning">Warning</option>
+                    <option value="error">Alert</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">Title</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Weekend Delivery Bonus!"
+                  value={broadcastForm.title}
+                  onChange={(e) => setBroadcastForm({ ...broadcastForm, title: e.target.value })}
+                  className="w-full px-3 py-2 text-sm border border-gray-200 rounded-xl focus:outline-none focus:border-orange-500"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">Message</label>
+                <textarea
+                  rows={3}
+                  placeholder="Write your announcement message..."
+                  value={broadcastForm.message}
+                  onChange={(e) => setBroadcastForm({ ...broadcastForm, message: e.target.value })}
+                  className="w-full px-3 py-2 text-sm border border-gray-200 rounded-xl focus:outline-none focus:border-orange-500"
+                  required
+                />
+              </div>
+
+              <div className="flex gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowBroadcastModal(false)}
+                  className="flex-1 py-2.5 text-sm font-medium text-gray-600 border border-gray-200 rounded-xl hover:bg-gray-50 transition"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={sendingBroadcast}
+                  className="flex-1 py-2.5 text-sm font-semibold text-white bg-orange-500 hover:bg-orange-600 rounded-xl transition disabled:opacity-50"
+                >
+                  {sendingBroadcast ? 'Sending...' : 'Send Broadcast'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -7,7 +7,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, Between, In } from 'typeorm';
 import { User, UserRole, UserStatus } from '../users/entities/user.entity';
-import { Order, OrderStatus } from '../orders/entities/order.entity';
+import { Order, OrderStatus, PaymentStatus } from '../orders/entities/order.entity';
 import { Restaurant } from '../restaurants/entities/restaurant.entity';
 import { DashboardStatsDto } from './dto/dashboard-stats.dto';
 import {
@@ -634,6 +634,8 @@ export class AdminService {
         status: order.status,
         placedAt: order.placedAt,
         paymentMethod: order.paymentMethod,
+        paymentStatus: order.paymentStatus,
+        paymentTransactionId: order.paymentTransactionId,
       })),
       total,
       page,
@@ -698,7 +700,7 @@ export class AdminService {
       where: whereCondition,
       select: [
         'id', 'fullName', 'email', 'phone', 'status', 'createdAt',
-        'vehicleType', 'vehicleNumber', 'drivingLicense',
+        'vehicleType', 'vehicleNumber', 'drivingLicense', 'isOnDuty',
       ],
       order: { createdAt: 'DESC' },
       take: limit,
@@ -961,6 +963,7 @@ export class AdminService {
     title: string;
     message: string;
     userId?: string;
+    targetRole?: 'all' | 'customer' | 'owner' | 'agent';
   }) {
     if (notification.userId) {
       await this.notificationsService.sendToUser(notification.userId, {
@@ -969,12 +972,49 @@ export class AdminService {
         message: notification.message,
         data: {},
       });
+      return {
+        success: true,
+        sentCount: 1,
+        message: 'Notification sent successfully',
+      };
     }
+
+    const where: any = { isDeleted: false, status: UserStatus.APPROVED };
+    if (notification.targetRole && notification.targetRole !== 'all') {
+      where.role = notification.targetRole;
+    }
+
+    const recipients = await this.userRepository.find({
+      where,
+      select: ['id'],
+    });
+
+    await Promise.all(
+      recipients.map((u) =>
+        this.notificationsService.sendToUser(u.id, {
+          type: notification.type || 'info',
+          title: notification.title,
+          message: notification.message,
+          data: { broadcast: true, targetRole: notification.targetRole || 'all' },
+        }),
+      ),
+    );
 
     return {
       success: true,
-      message: 'Notification sent successfully',
+      sentCount: recipients.length,
+      message: `Broadcast sent to ${recipients.length} user(s)`,
     };
+  }
+
+  async refundOrder(orderId: string) {
+    const order = await this.orderRepository.findOne({ where: { id: orderId } });
+    if (!order) throw new NotFoundException('Order not found');
+    if (order.paymentStatus !== PaymentStatus.PAID) {
+      throw new BadRequestException('Only paid orders can be marked as refunded');
+    }
+    order.paymentStatus = PaymentStatus.REFUNDED;
+    return this.orderRepository.save(order);
   }
 
   async markNotificationAsRead(notificationId: string) {

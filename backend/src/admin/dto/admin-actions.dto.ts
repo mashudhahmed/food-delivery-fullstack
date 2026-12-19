@@ -99,4 +99,8 @@ export class SendNotificationDto {
   @IsOptional()
   @IsString()
   userId?: string;
+
+  @IsOptional()
+  @IsIn(['all', 'customer', 'owner', 'agent'])
+  targetRole?: 'all' | 'customer' | 'owner' | 'agent';
 }

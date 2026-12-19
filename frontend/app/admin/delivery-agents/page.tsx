@@ -19,6 +19,7 @@ interface DeliveryAgent {
   // (there is no 'active' status — that was the bug)
   status: 'pending' | 'approved' | 'rejected' | 'suspended';
   isActive?: boolean; // computed by the backend as status === 'approved'
+  isOnDuty?: boolean;
   totalDeliveries: number;
   rating: number;
   createdAt: string;
@@ -35,6 +36,7 @@ export default function DeliveryAgentsPage() {
   const [agents, setAgents] = useState<DeliveryAgent[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const [dutyFilter, setDutyFilter] = useState<'all' | 'on_duty' | 'off_duty'>('all');
   const [selectedAgent, setSelectedAgent] = useState<DeliveryAgent | null>(null);
   const [savingStatus, setSavingStatus] = useState(false);
 
@@ -129,12 +131,15 @@ export default function DeliveryAgentsPage() {
 
   const safeAgents = Array.isArray(agents) ? agents : [];
 
-  const filteredAgents = safeAgents.filter(
-    (agent) =>
+  const filteredAgents = safeAgents.filter((agent) => {
+    if (dutyFilter === 'on_duty' && !agent.isOnDuty) return false;
+    if (dutyFilter === 'off_duty' && agent.isOnDuty) return false;
+    return (
       agent.fullName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       agent.phone?.includes(searchTerm) ||
       agent.email?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+    );
+  });
 
   if (loading) {
     return (
@@ -179,9 +184,9 @@ export default function DeliveryAgentsPage() {
         </div>
       </div>
 
-      {/* Search Bar */}
-      <div className="mb-6">
-        <div className="relative max-w-md">
+      {/* Search Bar & Duty Filter */}
+      <div className="mb-6 flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
+        <div className="relative flex-1 max-w-md">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
           <input
             type="text"
@@ -190,6 +195,26 @@ export default function DeliveryAgentsPage() {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
+        </div>
+        <div className="flex bg-gray-100 p-1 rounded-xl text-xs font-medium self-start">
+          {[
+            { id: 'all' as const, label: 'All Couriers' },
+            { id: 'on_duty' as const, label: 'On Duty' },
+            { id: 'off_duty' as const, label: 'Off Duty' },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setDutyFilter(tab.id)}
+              className={`px-3 py-1.5 rounded-lg transition ${
+                dutyFilter === tab.id
+                  ? 'bg-white text-gray-900 shadow-xs font-semibold'
+                  : 'text-gray-500 hover:text-gray-800'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -253,13 +278,29 @@ export default function DeliveryAgentsPage() {
                       </div>
                     </div>
                   </div>
-                  <span
-                    className={`text-xs px-2.5 py-1 rounded-full font-medium shrink-0 capitalize ${
-                      STATUS_TINT[agent.status] || STATUS_TINT.rejected
-                    }`}
-                  >
-                    {agent.status}
-                  </span>
+                  <div className="flex flex-col items-end gap-1.5 shrink-0">
+                    <span
+                      className={`text-xs px-2.5 py-1 rounded-full font-medium capitalize ${
+                        STATUS_TINT[agent.status] || STATUS_TINT.rejected
+                      }`}
+                    >
+                      {agent.status}
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full font-medium ${
+                        agent.isOnDuty
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : 'bg-gray-100 text-gray-500'
+                      }`}
+                    >
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          agent.isOnDuty ? 'bg-emerald-500 animate-pulse' : 'bg-gray-400'
+                        }`}
+                      />
+                      {agent.isOnDuty ? 'On Duty' : 'Off Duty'}
+                    </span>
+                  </div>
                 </div>
 
                 <div className="space-y-1.5 text-sm">

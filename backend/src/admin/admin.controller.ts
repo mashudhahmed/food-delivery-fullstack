@@ -185,6 +185,11 @@ export class AdminController {
     return this.adminService.cancelOrder(orderId, dto.reason);
   }
 
+  @Patch('orders/:orderId/refund')
+  async refundOrder(@Param('orderId', ParseUUIDPipe) orderId: string) {
+    return this.adminService.refundOrder(orderId);
+  }
+
   // Delivery Agent Management
   @Get('delivery-agents')
   async getDeliveryAgents(
