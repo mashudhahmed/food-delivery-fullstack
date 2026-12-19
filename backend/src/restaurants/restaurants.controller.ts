@@ -11,6 +11,7 @@ import {
   Request,
   Query,
   UseInterceptors,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import { RestaurantsService } from './restaurants.service';
 import { CreateRestaurantDto } from './dto/create-restaurant.dto';
@@ -73,7 +74,7 @@ export class RestaurantsController {
 
   @Get(':id')
   @UseInterceptors(CacheInterceptor)
-  findOne(@Param('id') id: string) {
+  findOne(@Param('id', ParseUUIDPipe) id: string) {
     return this.restaurantsService.findOne(id);
   }
 
@@ -81,7 +82,7 @@ export class RestaurantsController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @ApiBearerAuth()
   async update(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() updateRestaurantDto: UpdateRestaurantDto,
     @Request() req,
   ) {
@@ -100,7 +101,7 @@ export class RestaurantsController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.OWNER, UserRole.ADMIN)
   @ApiBearerAuth()
-  async remove(@Param('id') id: string, @Request() req) {
+  async remove(@Param('id', ParseUUIDPipe) id: string, @Request() req) {
     const result = await this.restaurantsService.remove(id, req.user.id, req.user.role);
     await this.cacheService.deletePattern(`cache:/restaurants/${id}`);
     await this.cacheService.deletePattern('cache:/restaurants*');

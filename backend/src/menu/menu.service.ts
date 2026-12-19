@@ -116,7 +116,16 @@ export class MenuService {
       }
 
       return { message: 'Menu item deleted successfully', success: true };
-    } catch (error) {
+    } catch (error: any) {
+      if (error instanceof NotFoundException) {
+        throw error;
+      }
+      const pgCode = error?.code || error?.driverError?.code;
+      if (pgCode === '23503') {
+        throw new BadRequestException(
+          'Cannot delete a menu item that has existing orders. Mark it unavailable instead.',
+        );
+      }
       this.logger.error('Delete error:', error);
       throw new BadRequestException('Failed to delete menu item');
     }
