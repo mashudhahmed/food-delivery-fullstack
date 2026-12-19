@@ -75,6 +75,20 @@ export class ReviewsService {
     // 6. Update restaurant average rating
     await this.updateRestaurantRating(restaurantId);
 
+    // 7. Notify restaurant owner via email (non-blocking)
+    const ownerEmail = order.restaurant?.owner?.email;
+    if (ownerEmail) {
+      const fullReview = await this.reviewRepository.findOne({
+        where: { id: savedReview.id },
+        relations: ['customer', 'restaurant'],
+      });
+      if (fullReview) {
+        void this.mailService
+          .sendNewReviewNotification(fullReview, ownerEmail)
+          .catch(() => undefined);
+      }
+    }
+
     return savedReview;
   }
 

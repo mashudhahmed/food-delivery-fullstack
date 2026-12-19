@@ -21,7 +21,7 @@ import { Enable2FADto, Verify2FADto, Disable2FADto } from './dto/enable-2fa.dto'
 import { TwoFactorSetupResponseDto } from './dto/2fa-setup-response.dto';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
 import { TwoFactorService } from '../common/services/two-factor.service';
-// import { EmailQueueService } from '../common/queue/email-queue.service'; // <-- Commented out
+import { MailService } from '../mail/mail.service';
 
 @Injectable()
 export class UsersService {
@@ -33,7 +33,7 @@ export class UsersService {
     private readonly dataSource: DataSource,
     private readonly cloudinaryService: CloudinaryService,
     private readonly twoFactorService: TwoFactorService,
-    // private readonly emailQueue: EmailQueueService, // <-- Commented out
+    private readonly mailService: MailService,
   ) {}
 
   async findById(id: string) {
@@ -337,16 +337,13 @@ export class UsersService {
 
     await this.userRepository.save(user);
 
-    // Email sending logic is temporarily commented out to avoid seeding errors
-    // try {
-    //   await this.emailQueue.sendEmailChangeVerification(
-    //     dto.newEmail,
-    //     token,
-    //     user.fullName,
-    //   );
-    // } catch (error) {
-    //   console.error('Failed to send email change verification:', error.message);
-    // }
+    void this.mailService
+      .sendEmailChangeVerification(dto.newEmail, token, user.fullName)
+      .catch((error) => {
+        this.logger.warn(
+          `Failed to send email change verification: ${error?.message || error}`,
+        );
+      });
 
     return {
       message: 'Verification email sent to new address. Please check your inbox.',
@@ -383,15 +380,13 @@ export class UsersService {
 
     await this.userRepository.save(user);
 
-    // Email sending logic is temporarily commented out to avoid seeding errors
-    // try {
-    //   await this.emailQueue.sendEmailChangeConfirmation(
-    //     user.email,
-    //     user.fullName,
-    //   );
-    // } catch (error) {
-    //   console.error('Failed to send email change confirmation:', error.message);
-    // }
+    void this.mailService
+      .sendEmailChangeConfirmation(user.email, user.fullName)
+      .catch((error) => {
+        this.logger.warn(
+          `Failed to send email change confirmation: ${error?.message || error}`,
+        );
+      });
 
     return {
       message: 'Email changed successfully',

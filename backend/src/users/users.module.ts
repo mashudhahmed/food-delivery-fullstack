@@ -10,6 +10,7 @@ import { AgentsController } from './agents.controller';
 import { AuthModule } from '../auth/auth.module';
 import { CloudinaryModule } from '../cloudinary/cloudinary.module';
 import { NotificationPreferencesModule } from './notification-preferences.module';
+import { MailModule } from '../mail/mail.module';
 import { TwoFactorService } from '../common/services/two-factor.service';
 import { ImageValidatorService } from '../common/services/image-validator.service';
 
@@ -19,6 +20,7 @@ import { ImageValidatorService } from '../common/services/image-validator.servic
     forwardRef(() => AuthModule),
     CloudinaryModule,
     NotificationPreferencesModule, // ✅ This is already imported
+    MailModule,
   ],
   controllers: [UsersController, AgentsController],
   providers: [UsersService, AgentsService, TwoFactorService, ImageValidatorService],

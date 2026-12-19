@@ -12,8 +12,9 @@ import { CreateOrderDto } from './dto/create-order.dto';
 import { CreateMultiOrderDto } from './dto/create-multi-order.dto';
 import { MenuService } from '../menu/menu.service';
 import { RestaurantsService } from '../restaurants/restaurants.service';
-import { UserRole } from '../users/entities/user.entity';
+import { User, UserRole, UserStatus } from '../users/entities/user.entity';
 import { NotificationsService } from '../notifications/notifications.service';
+import { MailService } from '../mail/mail.service';
 import { assertCanTransition } from './order-status.machine';
 
 @Injectable()
@@ -23,12 +24,26 @@ export class OrdersService {
     private readonly orderRepository: Repository<Order>,
     @InjectRepository(OrderItem)
     private readonly orderItemRepository: Repository<OrderItem>,
+    @InjectRepository(User)
+    private readonly userRepository: Repository<User>,
     private readonly menuService: MenuService,
     private readonly restaurantsService: RestaurantsService,
-    // REMOVED: private readonly mailService: MailService,
+    private readonly mailService: MailService,
     private readonly notificationsService: NotificationsService,
     private readonly dataSource: DataSource,
   ) {}
+
+  private dispatchOrderCreatedEmails(order: Order) {
+    if (order.customer?.email || order.customerEmail) {
+      void this.mailService.sendOrderConfirmation(order).catch(() => undefined);
+    }
+    const ownerEmail = order.restaurant?.owner?.email;
+    if (ownerEmail) {
+      void this.mailService
+        .sendNewOrderToOwner(order, ownerEmail)
+        .catch(() => undefined);
+    }
+  }
 
   // ─────────────────────────────────────────────
   // CREATE SINGLE ORDER (existing)
@@ -126,12 +141,20 @@ export class OrdersService {
 
       const completeOrder = await this.orderRepository.findOne({
         where: { id: savedOrder.id },
-        relations: ['customer', 'restaurant', 'items', 'items.menuItem'],
+        relations: [
+          'customer',
+          'restaurant',
+          'restaurant.owner',
+          'items',
+          'items.menuItem',
+        ],
       });
 
       if (!completeOrder) {
         throw new NotFoundException('Order not found after creation');
       }
+
+      this.dispatchOrderCreatedEmails(completeOrder);
 
       try {
         await this.notificationsService.notifyOrderPlaced(
@@ -292,6 +315,19 @@ export class OrdersService {
 
       await queryRunner.commitTransaction();
 
+      // Dispatch confirmation & owner emails (non-blocking)
+      for (const ord of createdOrders) {
+        void this.orderRepository
+          .findOne({
+            where: { id: ord.id },
+            relations: ['customer', 'restaurant', 'restaurant.owner', 'items', 'items.menuItem'],
+          })
+          .then((full) => {
+            if (full) this.dispatchOrderCreatedEmails(full);
+          })
+          .catch(() => undefined);
+      }
+
       // Calculate total summary
       const totalAmount = createdOrders.reduce((sum, o) => sum + Number(o.totalAmount), 0);
       const totalItems = createdOrders.reduce((sum, o) => 
@@ -398,12 +434,38 @@ export class OrdersService {
       );
 
       if (status === OrderStatus.READY && previousStatus !== OrderStatus.READY) {
-        const earnings = order.deliveryFee || 50;
+        const earnings = Number(order.deliveryFee || 50);
         await this.notificationsService.notifyOrderReadyForAgents(
           id,
           order.restaurant.name,
           earnings,
         );
+
+        void this.userRepository
+          .find({
+            where: {
+              role: UserRole.AGENT,
+              status: UserStatus.APPROVED,
+              isDeleted: false,
+            },
+            take: 20,
+          })
+          .then((agents) => {
+            for (const agent of agents) {
+              void this.mailService
+                .sendNewOrderAvailableToAgent(agent, order, earnings)
+                .catch(() => undefined);
+            }
+          })
+          .catch(() => undefined);
+      }
+
+      if (order.customer?.email || order.customerEmail) {
+        if (status === OrderStatus.DELIVERED) {
+          void this.mailService.sendOrderDelivered(order).catch(() => undefined);
+        } else {
+          void this.mailService.sendOrderStatusUpdate(order).catch(() => undefined);
+        }
       }
     } catch (err) {
       console.error('Notification sending failed:', err.message);
@@ -447,7 +509,7 @@ export class OrdersService {
   async getOrderWithDetails(id: string) {
     const order = await this.orderRepository.findOne({
       where: { id },
-      relations: ['customer', 'restaurant', 'agent', 'items', 'items.menuItem'],
+      relations: ['customer', 'restaurant', 'restaurant.owner', 'agent', 'items', 'items.menuItem'],
     });
 
     if (!order) {
@@ -608,7 +670,7 @@ export class OrdersService {
       }
 
       if (orderStatus === OrderStatus.DELIVERED) {
-        const earnings = order.deliveryFee || 50;
+        const earnings = Number(order.deliveryFee || 50);
 
         await this.notificationsService.notifyAgentEarnings(
           agentId,
@@ -622,6 +684,17 @@ export class OrdersService {
           message: `Your order has been delivered. Enjoy your meal!`,
           data: { orderId },
         });
+
+        if (order.customer?.email || order.customerEmail) {
+          void this.mailService.sendOrderDelivered(order).catch(() => undefined);
+        }
+        if (order.agent?.email) {
+          void this.mailService
+            .sendEarningsAddedToAgent(order.agent, order, earnings, earnings, 1)
+            .catch(() => undefined);
+        }
+      } else if (order.customer?.email || order.customerEmail) {
+        void this.mailService.sendOrderStatusUpdate(order).catch(() => undefined);
       }
     } catch (err) {
       console.error('Notification error:', err.message);
