@@ -6,8 +6,8 @@
 
 **A full-stack food delivery platform — restaurant discovery, order management, real-time tracking, and multi-role dashboards**
 
-[![Frontend](https://img.shields.io/badge/Frontend-Next.js%2014-000000?style=flat-square&logo=next.js)](https://nextjs.org/)
-[![Backend](https://img.shields.io/badge/Backend-NestJS%2011-E0234E?style=flat-square&logo=nestjs)](https://nestjs.com/)
+[![Frontend](https://img.shields.io/badge/Frontend-Next.js%2016-000000?style=flat-square&logo=next.js)](https://nextjs.org/)
+[![Backend](https://img.shields.io/badge/Backend-NestJS%2010-E0234E?style=flat-square&logo=nestjs)](https://nestjs.com/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16.x-4169E1?style=flat-square&logo=postgresql)](https://www.postgresql.org/)
 [![Socket.io](https://img.shields.io/badge/Socket.io-4.x-010101?style=flat-square&logo=socket.io)](https://socket.io/)
@@ -21,7 +21,7 @@
 
 ## Overview
 
-QuickBite is a monorepo containing a complete food delivery system. The **frontend** is a Next.js 14 App Router application. The **backend** is a NestJS REST API backed by PostgreSQL. Together they support four distinct user roles — customer, restaurant owner, delivery agent, and admin — with real-time order updates via Socket.IO and transactional email at every lifecycle event.
+QuickBite is a monorepo containing a complete food delivery system. The **frontend** is a Next.js 16 (React 19) App Router application. The **backend** is a NestJS REST API backed by PostgreSQL (Neon) and Redis (Upstash). Together they support four distinct user roles — customer, restaurant owner, delivery agent, and admin — with real-time order updates via Socket.IO and transactional email at every lifecycle event.
 
 ---
 
@@ -29,8 +29,9 @@ QuickBite is a monorepo containing a complete food delivery system. The **fronte
 
 ```text
 quickbite/
-├── frontend/          # Next.js 14 customer & dashboard UI
-├── backend/           # NestJS REST API
+├── frontend/          # Next.js 16 customer & dashboard UI
+├── backend/           # NestJS REST API (/api/v1)
+├── .github/workflows/ # GitHub Actions CI (build, lint, unit tests)
 └── README.md          # ← you are here
 ```
 
@@ -40,16 +41,17 @@ quickbite/
 
 | Area | Highlights |
 |---|---|
-| **Auth** | JWT + bcrypt, multi-role (customer / owner / agent / admin), password reset flow |
-| **Restaurants** | Search, filter by cuisine / price / rating / open status, owner CRUD |
-| **Menu** | Per-restaurant menus, availability toggles, image uploads |
-| **Orders** | Full lifecycle: place → prepare → ready → picked up → delivered / cancelled |
-| **Delivery** | Agent portal — accept deliveries, update status, earnings tracking |
+| **Auth & Security** | JWT + rotating refresh tokens, 2FA (TOTP), password reset, multi-role |
+| **Restaurants** | Search, filter by cuisine / price / rating / open status, owner CRUD & store toggle |
+| **Menu** | Per-restaurant menus, availability toggles, Sharp-sanitized Cloudinary uploads |
+| **Orders & Payments** | Single & multi-restaurant checkout; Cash, Card, & MFS (bKash, Nagad, Rocket, Upay) with server verification |
+| **Delivery** | Agent portal — persistent duty status, shift scheduler, order radar, earnings analytics |
 | **Reviews** | Gated behind verified delivered orders |
 | **Real-time** | Socket.IO notifications with HTTP polling fallback |
-| **Email** | 10 Handlebars templates via Nodemailer (order events, approvals, earnings) |
-| **Maps** | Leaflet + OpenStreetMap for interactive address selection |
-| **Admin** | Analytics dashboard, user management, restaurant approval, CSV export |
+| **Email** | Handlebars templates via Nodemailer (order events, approvals, earnings) |
+| **Maps** | White-theme Leaflet + OpenStreetMap (English Nominatim geocoding, click/drag pin) |
+| **Admin** | Analytics dashboard, user management, restaurant approval, audit logs, CSV export |
+| **Testing & CI** | Jest unit + Supertest E2E, Playwright browser E2E, GitHub Actions CI |
 | **API Docs** | Swagger UI at `/api-docs` |
 
 ---
@@ -59,9 +61,9 @@ quickbite/
 ```text
 ┌─────────────────────────────┐       HTTP / WS       ┌──────────────────────────────┐
 │        Frontend             │  ◄─────────────────►  │         Backend              │
-│  Next.js 14 · TypeScript    │                       │  NestJS 11 · TypeScript      │
-│  Tailwind · Zustand         │                       │  TypeORM · Passport JWT      │
-│  Leaflet · Socket.IO Client │                       │  Socket.IO · Nodemailer      │
+│  Next.js 16 · TypeScript    │                       │  NestJS 10 · TypeScript      │
+│  Tailwind 4 · Zustand 5     │                       │  TypeORM · Passport JWT      │
+│  Leaflet · Socket.IO Client │                       │  Socket.IO · Redis · Sentry  │
 └─────────────────────────────┘                       └──────────────┬───────────────┘
                                                                      │
                                                               ┌──────▼──────┐
@@ -74,10 +76,10 @@ quickbite/
 
 | Layer | Technology |
 |---|---|
-| Framework | Next.js 14 (App Router) |
+| Framework | Next.js 16 (App Router, React 19) |
 | Language | TypeScript 5 |
-| Styling | Tailwind CSS 3 |
-| State | Zustand 4 (with persistence) |
+| Styling | Tailwind CSS 4 |
+| State | Zustand 5 (with persistence) |
 | Maps | Leaflet + React-Leaflet |
 | Real-time | Socket.IO Client |
 | HTTP | Axios (with JWT interceptors) |
@@ -88,9 +90,9 @@ quickbite/
 
 | Layer | Technology |
 |---|---|
-| Framework | NestJS 11 |
+| Framework | NestJS 10 |
 | Language | TypeScript 5 |
-| Database | PostgreSQL 16 |
+| Database | PostgreSQL 16 (Neon) + Redis (Upstash) |
 | ORM | TypeORM 0.3 |
 | Auth | Passport.js + JWT |
 | Validation | class-validator |
@@ -98,7 +100,7 @@ quickbite/
 | WebSocket | Socket.IO |
 | File Uploads | Multer |
 | API Docs | Swagger / OpenAPI 3 |
-| Testing | Jest |
+| Testing | Jest + Supertest + Playwright |
 
 ---
 
@@ -115,8 +117,8 @@ PostgreSQL >= 14.x
 ### 1 — Clone
 
 ```bash
-git clone https://github.com/your-org/quickbite.git
-cd quickbite
+git clone https://github.com/mashudhahmed/food-delivery-fullstack.git
+cd food-delivery-fullstack
 ```
 
 ### 2 — Backend
@@ -156,7 +158,7 @@ npm run dev
 | Service | URL |
 |---|---|
 | Frontend | http://localhost:3000 |
-| Backend API | http://localhost:3001/api |
+| Backend API | http://localhost:3001/api/v1 |
 | Swagger UI | http://localhost:3001/api-docs |
 
 ---
@@ -199,7 +201,7 @@ WS_PORT=3002
 ### Frontend — `.env.local`
 
 ```env
-NEXT_PUBLIC_API_URL=http://localhost:3001/api
+NEXT_PUBLIC_API_URL=http://localhost:3001/api/v1
 
 # Optional
 NEXT_PUBLIC_GOOGLE_MAPS_KEY=
@@ -240,7 +242,7 @@ PENDING ──► PREPARING ──► READY ──► PICKED_UP ──► DELIVE
 
 ## API Reference
 
-Base URL: `http://localhost:3001/api`
+Base URL: `http://localhost:3001/api/v1`
 
 Full interactive docs available at **`/api-docs`** (Swagger UI).
 

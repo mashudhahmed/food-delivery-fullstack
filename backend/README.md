@@ -4,7 +4,7 @@
 
 **A RESTful backend for food ordering, restaurant management, and delivery tracking**
 
-[![NestJS](https://img.shields.io/badge/NestJS-11.x-E0234E?style=flat-square&logo=nestjs)](https://nestjs.com/)
+[![NestJS](https://img.shields.io/badge/NestJS-10.x-E0234E?style=flat-square&logo=nestjs)](https://nestjs.com/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16.x-4169E1?style=flat-square&logo=postgresql)](https://www.postgresql.org/)
 [![TypeORM](https://img.shields.io/badge/TypeORM-0.3.x-FE0803?style=flat-square)](https://typeorm.io/)
@@ -19,11 +19,11 @@
 
 ## Features
 
-- **JWT Authentication** - Secure stateless auth with bcrypt password hashing
-- **Restaurant Management** - Full CRUD with owner-level access control
-- **Dynamic Menu System** - Per-restaurant menus with availability toggles
-- **Order Lifecycle** - End-to-end order flow: place > prepare > pickup > deliver
-- **Delivery Agent Workflow** - Agent assignment and delivery status tracking
+- **JWT Authentication & 2FA** - Secure stateless auth with rotating refresh tokens & TOTP 2FA (`speakeasy`)
+- **Restaurant Management** - Full CRUD with owner-level access control & store open/pause toggle
+- **Dynamic Menu System** - Per-restaurant menus with availability toggles & Sharp-sanitized Cloudinary uploads
+- **Order Lifecycle & Payments** - Single & multi-restaurant orders; Cash, Card, and MFS (bKash, Nagad, Rocket, Upay) with payment intents & HMAC-signed webhooks
+- **Delivery Agent Workflow** - Persistent duty status (`/api/v1/agents/duty`), shift scheduling (`/api/v1/agents/shifts`), and delivery tracking
 - **Verified Reviews** - Review gating behind delivered-order verification
 - **Transactional Emails** - Nodemailer-powered notifications at every order stage
 - **Real-time WebSocket** - Live notifications via Socket.io
@@ -40,7 +40,7 @@
 
 | Layer        | Technology              |
 |--------------|-------------------------|
-| Framework    | NestJS 11               |
+| Framework    | NestJS 10               |
 | Language     | TypeScript 5            |
 | Database     | PostgreSQL 16           |
 | ORM          | TypeORM 0.3             |
@@ -68,8 +68,8 @@ PostgreSQL >= 14.x
 
 ```bash
 # Clone repository
-git clone https://github.com/your-org/quickbite-api.git
-cd quickbite-api
+git clone https://github.com/mashudhahmed/food-delivery-fullstack.git
+cd food-delivery-fullstack/backend
 
 # Install dependencies
 npm install
@@ -86,7 +86,7 @@ npm run start:dev
 
 ```bash
 # API health check
-curl http://localhost:3001/api
+curl http://localhost:3001/api/v1/health/liveness
 
 # Swagger UI
 http://localhost:3001/api-docs
@@ -113,6 +113,13 @@ DB_DATABASE=quickbite
 JWT_SECRET=your_super_secret_key_here
 JWT_EXPIRES_IN=7d
 
+# Redis (Optional - Upstash / Render Redis)
+REDIS_URL=
+
+# Observability (Optional)
+SENTRY_DSN=
+PAYMENT_WEBHOOK_SECRET=
+
 # Email (SMTP)
 MAIL_HOST=smtp.mailtrap.io
 MAIL_PORT=587
@@ -131,7 +138,7 @@ WS_PORT=3002
 
 ## API Reference
 
-Base URL: `http://localhost:3001/api`
+Base URL: `http://localhost:3001/api/v1`
 
 ### Authentication
 

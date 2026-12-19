@@ -4,10 +4,10 @@
 
 **A feature-rich food delivery frontend built with Next.js for food ordering, restaurant management, and delivery tracking**
 
-[![Next.js](https://img.shields.io/badge/Next.js-14.x-000000?style=flat-square&logo=next.js)](https://nextjs.org/)
+[![Next.js](https://img.shields.io/badge/Next.js-16.x-000000?style=flat-square&logo=next.js)](https://nextjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind-3.x-06B6D4?style=flat-square&logo=tailwindcss)](https://tailwindcss.com/)
-[![Zustand](https://img.shields.io/badge/Zustand-4.x-000000?style=flat-square)](https://zustand-demo.pmnd.rs/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind-4.x-06B6D4?style=flat-square&logo=tailwindcss)](https://tailwindcss.com/)
+[![Zustand](https://img.shields.io/badge/Zustand-5.x-000000?style=flat-square)](https://zustand-demo.pmnd.rs/)
 [![Socket.io](https://img.shields.io/badge/Socket.io-4.x-010101?style=flat-square&logo=socket.io)](https://socket.io/)
 [![Leaflet](https://img.shields.io/badge/Leaflet-1.x-199900?style=flat-square&logo=leaflet)](https://leafletjs.com/)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
@@ -20,13 +20,14 @@
 
 - **Multi-role Authentication** - Customer, Owner, Agent, Admin with JWT
 - **Restaurant Discovery** - Search, filters (cuisine, price, rating, open status), sorting
-- **Dynamic Shopping Cart** - Persistent cart with quantity controls
+- **Dynamic Shopping Cart & Multi-Checkout** - Persistent cart with Cash, Card, & MFS (bKash, Nagad, Rocket, Upay)
 - **Order Lifecycle Tracking** - Real-time order status updates
-- **Delivery Agent Portal** - Accept deliveries and update order status
-- **Restaurant Owner Portal** - Manage restaurants, menu items, and analytics
-- **Admin Dashboard** - User management and approval system
+- **Delivery Agent Portal** - Persistent On Duty switch, shift scheduler, order radar, earnings analytics
+- **Restaurant Owner Portal** - Store open/pause toggle, kitchen drawer, menu management, analytics
+- **Admin Dashboard** - User management, applications, audit logs, and analytics
 - **Real-time Notifications** - WebSocket notifications with polling fallback
-- **Interactive Maps** - Address selection using Leaflet and OpenStreetMap
+- **Interactive Maps** - White-theme English OpenStreetMap with click/drag exact pinning (Leaflet)
+- **Browser E2E Testing** - Playwright smoke & checkout UI tests (`npm run test:e2e`)
 - **Favorites System** - Save favorite restaurants and menu items
 - **Responsive Design** - Mobile-first responsive UI
 
@@ -36,10 +37,10 @@
 
 | Layer | Technology |
 |-------|------------|
-| Framework | Next.js 14 (App Router) |
+| Framework | Next.js 16 (App Router, React 19) |
 | Language | TypeScript 5 |
-| Styling | Tailwind CSS 3 |
-| State Management | Zustand 4 |
+| Styling | Tailwind CSS 4 |
+| State Management | Zustand 5 |
 | Maps | Leaflet + React-Leaflet |
 | Real-time | Socket.IO Client |
 | HTTP Client | Axios |
@@ -61,10 +62,8 @@ npm >= 9.x
 
 ```bash
 # Clone repository
-git clone https://github.com/your-org/quickbite-frontend.git
-
-# Enter project directory
-cd quickbite-frontend
+git clone https://github.com/mashudhahmed/food-delivery-fullstack.git
+cd food-delivery-fullstack/frontend
 
 # Install dependencies
 npm install
@@ -90,7 +89,8 @@ http://localhost:3000
 Create a `.env.local` file in the project root:
 
 ```env
-NEXT_PUBLIC_API_URL=http://localhost:3001/api
+NEXT_PUBLIC_API_URL=http://localhost:3001/api/v1
+NEXT_PUBLIC_WS_URL=http://localhost:3001
 
 # Optional
 NEXT_PUBLIC_GOOGLE_MAPS_KEY=
@@ -108,7 +108,7 @@ This frontend requires the QuickBite backend API to be running.
 Default backend API URL:
 
 ```text
-http://localhost:3001/api
+http://localhost:3001/api/v1
 ```
 
 Make sure the backend server is active before using the frontend application.
