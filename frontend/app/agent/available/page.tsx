@@ -46,9 +46,16 @@ export default function AgentAvailablePage() {
       const currentUser = auth.getCurrentUser();
       if (!currentUser?.id) return;
 
-      const res = await api.get('/orders/available');
-      const items = unwrapPaginated(res.data).items as Order[];
+      const [ordersRes, dutyRes] = await Promise.all([
+        api.get('/orders/available'),
+        api.get('/agents/duty').catch(() => null),
+      ]);
+      const items = unwrapPaginated(ordersRes.data).items as Order[];
       setOrders(items);
+      const dutyData = dutyRes?.data?.data ?? dutyRes?.data;
+      if (typeof dutyData?.isOnDuty === 'boolean') {
+        setIsOnline(dutyData.isOnDuty);
+      }
       setLastUpdated(new Date());
     } catch (err) {
       console.error(err);
@@ -150,11 +157,18 @@ export default function AgentAvailablePage() {
           {/* Duty Status Switch */}
           <button
             type="button"
-            onClick={() => {
-              setIsOnline(!isOnline);
-              toast.success(
-                !isOnline ? 'You are now Online & On Duty' : 'You went Offline',
-              );
+            onClick={async () => {
+              const nextStatus = !isOnline;
+              setIsOnline(nextStatus);
+              try {
+                await api.patch('/agents/duty', { isOnDuty: nextStatus });
+                toast.success(
+                  nextStatus ? 'You are now Online & On Duty' : 'You went Offline',
+                );
+              } catch {
+                setIsOnline(!nextStatus);
+                toast.error('Failed to update duty status');
+              }
             }}
             className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
               isOnline

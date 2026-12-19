@@ -2,8 +2,11 @@
 import { Module, forwardRef } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { User } from './entities/user.entity';
+import { AgentShift } from './entities/agent-shift.entity';
 import { UsersService } from './users.service';
 import { UsersController } from './users.controller';
+import { AgentsService } from './agents.service';
+import { AgentsController } from './agents.controller';
 import { AuthModule } from '../auth/auth.module';
 import { CloudinaryModule } from '../cloudinary/cloudinary.module';
 import { NotificationPreferencesModule } from './notification-preferences.module';
@@ -12,13 +15,13 @@ import { ImageValidatorService } from '../common/services/image-validator.servic
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([User]),
+    TypeOrmModule.forFeature([User, AgentShift]),
     forwardRef(() => AuthModule),
     CloudinaryModule,
     NotificationPreferencesModule, // ✅ This is already imported
   ],
-  controllers: [UsersController],
-  providers: [UsersService, TwoFactorService, ImageValidatorService],
-  exports: [TypeOrmModule, UsersService, NotificationPreferencesModule], // ✅ Already exported
+  controllers: [UsersController, AgentsController],
+  providers: [UsersService, AgentsService, TwoFactorService, ImageValidatorService],
+  exports: [TypeOrmModule, UsersService, AgentsService, NotificationPreferencesModule], // ✅ Already exported
 })
 export class UsersModule {}

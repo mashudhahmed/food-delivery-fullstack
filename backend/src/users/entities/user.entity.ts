@@ -114,6 +114,9 @@ export class User {
   @Column({ nullable: true })
   drivingLicense: string;
 
+  @Column({ default: false })
+  isOnDuty: boolean;
+
   @Exclude()
   @Column()
   passwordHash: string;

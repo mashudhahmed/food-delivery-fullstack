@@ -53,10 +53,16 @@ export default function AgentDashboardPage() {
 
       const agentId = currentUser.id;
 
-      const [availableRes, myOrdersRes] = await Promise.all([
+      const [availableRes, myOrdersRes, dutyRes] = await Promise.all([
         api.get('/orders/available'),
         api.get('/orders/agent/my'),
+        api.get('/agents/duty').catch(() => null),
       ]);
+
+      const dutyData = dutyRes?.data?.data ?? dutyRes?.data;
+      if (typeof dutyData?.isOnDuty === 'boolean') {
+        setIsOnline(dutyData.isOnDuty);
+      }
 
       const available = unwrapPaginated(availableRes.data).items;
       const myOrders = unwrapPaginated(myOrdersRes.data).items;
@@ -183,9 +189,16 @@ export default function AgentDashboardPage() {
         <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={() => {
-              setIsOnline(!isOnline);
-              toast.success(!isOnline ? 'You are now On Duty' : 'You are now Off Duty');
+            onClick={async () => {
+              const nextStatus = !isOnline;
+              setIsOnline(nextStatus);
+              try {
+                await api.patch('/agents/duty', { isOnDuty: nextStatus });
+                toast.success(nextStatus ? 'You are now On Duty' : 'You are now Off Duty');
+              } catch {
+                setIsOnline(!nextStatus);
+                toast.error('Failed to update duty status');
+              }
             }}
             className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold border transition shadow-xs ${
               isOnline

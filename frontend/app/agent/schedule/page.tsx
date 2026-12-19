@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { auth, AuthUser } from '@/lib/auth';
+import { api } from '@/lib/api';
 import {
   Calendar,
   Clock,
@@ -109,13 +110,22 @@ export default function AgentSchedulePage() {
     endTime: '15:00',
     note: 'Lunch Rush',
   });
+  const [submitting, setSubmitting] = useState(false);
 
-  // Storage key helper
-  const getStorageKey = (userId?: string) => `agent_shifts_${userId || 'default'}`;
+  const loadShifts = useCallback(async () => {
+    try {
+      const res = await api.get('/agents/shifts');
+      const data = res.data?.data ?? res.data;
+      setShifts(Array.isArray(data) ? data : []);
+    } catch {
+      toast.error('Failed to load schedule');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
-  // Initial Auth & Load shifts
+  // Initial Auth & Load shifts from backend
   useEffect(() => {
-    let isMounted = true;
     const currentUser = auth.getCurrentUser();
 
     if (!currentUser || currentUser.role !== 'agent') {
@@ -123,48 +133,9 @@ export default function AgentSchedulePage() {
       return;
     }
 
-    if (isMounted) {
-      setUser(currentUser);
-      const storageKey = getStorageKey(currentUser.id);
-      const saved = localStorage.getItem(storageKey);
-
-      if (saved) {
-        try {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed)) {
-            setShifts(parsed);
-          }
-        } catch {
-          // Ignore invalid parse
-        }
-      } else {
-        // Seed initial shifts for today & tomorrow
-        const todayStr = new Date().toISOString().split('T')[0];
-        const tomorrowStr = new Date(Date.now() + 86400000).toISOString().split('T')[0];
-        const initialShifts: Shift[] = [
-          { id: 'shift-1', date: todayStr, startTime: '11:30', endTime: '15:00', status: 'active', note: 'Lunch Rush' },
-          { id: 'shift-2', date: todayStr, startTime: '18:00', endTime: '22:00', status: 'active', note: 'Dinner Peak' },
-          { id: 'shift-3', date: tomorrowStr, startTime: '12:00', endTime: '16:00', status: 'active', note: 'Afternoon' },
-        ];
-        setShifts(initialShifts);
-        localStorage.setItem(storageKey, JSON.stringify(initialShifts));
-      }
-
-      setLoading(false);
-    }
-
-    return () => {
-      isMounted = false;
-    };
-  }, [router]);
-
-  // Sync shifts to localStorage
-  const saveShifts = (updatedShifts: Shift[]) => {
-    setShifts(updatedShifts);
-    if (user?.id) {
-      localStorage.setItem(getStorageKey(user.id), JSON.stringify(updatedShifts));
-    }
-  };
+    setUser(currentUser);
+    void loadShifts();
+  }, [router, loadShifts]);
 
   // Calendar helpers
   const getDaysInMonth = (date: Date) => {
@@ -209,37 +180,47 @@ export default function AgentSchedulePage() {
     setShowAddModal(true);
   };
 
-  const addShift = () => {
+  const addShift = async () => {
     if (!newShift.date || !newShift.startTime || !newShift.endTime) {
       toast.error('Please enter a valid date and time range');
       return;
     }
 
-    const created: Shift = {
-      id: `shift-${Date.now()}`,
-      date: newShift.date,
-      startTime: newShift.startTime,
-      endTime: newShift.endTime,
-      status: 'active',
-      note: newShift.note || 'Custom Shift',
-    };
+    try {
+      setSubmitting(true);
+      const res = await api.post('/agents/shifts', {
+        date: newShift.date,
+        startTime: newShift.startTime,
+        endTime: newShift.endTime,
+        note: newShift.note?.trim() || 'Custom Shift',
+      });
+      const created: Shift = res.data?.data ?? res.data;
 
-    const updated = [...shifts, created].sort((a, b) => {
-      const compDate = a.date.localeCompare(b.date);
-      if (compDate !== 0) return compDate;
-      return a.startTime.localeCompare(b.startTime);
-    });
-
-    saveShifts(updated);
-    setShowAddModal(false);
-    toast.success('Shift added to your schedule');
+      setShifts((prev) =>
+        [...prev, created].sort((a, b) => {
+          const compDate = a.date.localeCompare(b.date);
+          if (compDate !== 0) return compDate;
+          return a.startTime.localeCompare(b.startTime);
+        }),
+      );
+      setShowAddModal(false);
+      toast.success('Shift added to your schedule');
+    } catch {
+      toast.error('Failed to save shift');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const deleteShift = (id: string) => {
+  const deleteShift = async (id: string) => {
     const shiftToDelete = shifts.find((s) => s.id === id);
-    const updated = shifts.filter((s) => s.id !== id);
-    saveShifts(updated);
-    toast.success(`Shift on ${formatDateString(shiftToDelete?.date || '')} removed`);
+    try {
+      await api.delete(`/agents/shifts/${id}`);
+      setShifts((prev) => prev.filter((s) => s.id !== id));
+      toast.success(`Shift on ${formatDateString(shiftToDelete?.date || '')} removed`);
+    } catch {
+      toast.error('Failed to remove shift');
+    }
   };
 
   // Metrics computation
@@ -840,9 +821,10 @@ export default function AgentSchedulePage() {
                 <button
                   type="button"
                   onClick={addShift}
-                  className="flex-1 bg-orange-500 text-white text-sm font-bold py-3 rounded-xl hover:bg-orange-600 active:scale-[0.98] transition shadow-md shadow-orange-500/20"
+                  disabled={submitting}
+                  className="flex-1 bg-orange-500 text-white text-sm font-bold py-3 rounded-xl hover:bg-orange-600 disabled:opacity-60 active:scale-[0.98] transition shadow-md shadow-orange-500/20"
                 >
-                  Save Shift
+                  {submitting ? 'Saving...' : 'Save Shift'}
                 </button>
               </div>
             </div>
