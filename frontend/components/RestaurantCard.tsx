@@ -35,13 +35,6 @@ export default function RestaurantCard({ restaurant, priority = false }: Restaur
     e.preventDefault();
     e.stopPropagation();
 
-    // ✅ Not logged in → prompt to log in, do NOT toggle
-    if (!auth.isAuthenticated()) {
-      toast.error("Please log in to add favorites. Sign in to save restaurants you love.");
-      return;
-    }
-
-    // ✅ FIXED: Use correct property names for toggleFavorite
     toggleFavorite({
       restaurantId: restaurant.id,
       restaurantName: restaurant.name,

@@ -97,20 +97,19 @@ export const useFavoritesStore = create<FavoritesState>()(
       },
 
       toggleFavorite: async (restaurant) => {
-        // Guard – never mutate state if guest
-        if (!auth.isAuthenticated()) {
-          return;
-        }
-
         const { items, addFavorite, removeFavorite } = get();
         const normalized = normalizeFavorite(restaurant);
         const exists = items.some((item) => item.id === normalized.id);
 
-        // Optimistic update
+        // Optimistic / local update (persisted for guests too, like Cart)
         if (exists) {
           removeFavorite(normalized.id);
         } else {
           addFavorite(normalized);
+        }
+
+        if (!auth.isAuthenticated()) {
+          return;
         }
 
         try {
@@ -139,23 +138,40 @@ export const useFavoritesStore = create<FavoritesState>()(
       loadFavorites: async () => {
         if (!auth.isAuthenticated()) return;
 
+        const localGuestItems = get().items;
         set({ loading: true });
         try {
           const { data } = await api.get('/favorites');
-          
-          // 🔥 FIXED: Type the API response correctly
+
           const list = Array.isArray(data)
             ? data
-            : (data as { data?: RawFavoriteResponse[]; items?: RawFavoriteResponse[] })?.data || 
+            : (data as { data?: RawFavoriteResponse[]; items?: RawFavoriteResponse[] })?.data ||
               (data as { items?: RawFavoriteResponse[] })?.items || [];
 
-          const normalized: FavoriteItem[] = (list as RawFavoriteResponse[])
+          const serverItems: FavoriteItem[] = (list as RawFavoriteResponse[])
             .map(normalizeFavorite)
             .filter((item) => !!item.id);
 
-          set({ items: normalized });
+          // Merge any locally saved guest favorites to the backend on login
+          const serverIds = new Set(serverItems.map((i) => i.id));
+          const unsyncedLocal = localGuestItems.filter((i) => i.id && !serverIds.has(i.id));
+
+          if (unsyncedLocal.length > 0) {
+            await Promise.allSettled(
+              unsyncedLocal.map((item) =>
+                api.post<RawFavoriteResponse>('/favorites', {
+                  restaurantId: item.id,
+                  restaurantName: item.name,
+                  restaurantImage: item.imageUrl || item.image,
+                  cuisineType: item.cuisineType,
+                }),
+              ),
+            );
+          }
+
+          set({ items: [...serverItems, ...unsyncedLocal] });
         } catch (error) {
-          console.error('Failed to load favorites:', error);
+          console.warn('Failed to load favorites:', error);
         } finally {
           set({ loading: false });
         }

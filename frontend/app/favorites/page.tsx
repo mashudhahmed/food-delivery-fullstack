@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
 import { useFavoritesStore } from '@/stores/favoritesStore';
 import { auth } from '@/lib/auth';
 import RestaurantCard from '@/components/RestaurantCard';
@@ -10,16 +9,13 @@ import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 
 export default function FavoritesPage() {
-  const router = useRouter();
   const { items, loading, loadFavorites } = useFavoritesStore();
 
   useEffect(() => {
-    if (!auth.isAuthenticated()) {
-      router.replace('/');
-      return;
+    if (auth.isAuthenticated()) {
+      loadFavorites();
     }
-    loadFavorites();
-  }, [router, loadFavorites]);
+  }, [loadFavorites]);
 
   if (loading) {
     return (

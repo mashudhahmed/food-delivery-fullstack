@@ -599,13 +599,12 @@ export default function Navbar() {
       {isCustomerOrGuest && (
         <Link
           href="/favorites"
-          onClick={handleFavoritesClick}
           className={`hidden sm:flex ${iconBtn}`}
           aria-label="Favorites"
           title="Favorites"
         >
           <Heart className="w-5 h-5 text-slate-600 hover:text-red-500 transition-colors" />
-          {isMounted && isAuthenticated && favoritesCount > 0 && (
+          {isMounted && favoritesCount > 0 && (
             <span className="absolute -top-0.5 -right-0.5 min-w-5 h-5 px-1 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center shadow-sm shadow-red-500/30 animate-in zoom-in-50 duration-200">
               {favoritesCount > 9 ? '9+' : favoritesCount}
             </span>
@@ -967,11 +966,11 @@ export default function Navbar() {
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-slate-800 truncate">Favorites</p>
                     <p className="text-[11px] text-slate-400">
-                      {isMounted && isAuthenticated && favoritesCount > 0 ? `${favoritesCount} saved` : 'Saved'}
+                      {isMounted && favoritesCount > 0 ? `${favoritesCount} saved` : 'Saved'}
                     </p>
                   </div>
                 </div>
-                {isMounted && isAuthenticated && favoritesCount > 0 && (
+                {isMounted && favoritesCount > 0 && (
                   <span className="min-w-5 h-5 px-1.5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center shadow-xs">
                     {favoritesCount > 9 ? '9+' : favoritesCount}
                   </span>
