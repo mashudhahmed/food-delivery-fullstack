@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import {api } from '@/lib/api';
+import { downloadReportFile } from '@/lib/report-download';
 import { Search, Download, RefreshCw, Truck, Star, Phone, Mail, Car, X, CheckCircle, Ban, ShieldCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Pagination from '@/components/Pagination';
@@ -85,19 +86,7 @@ export default function DeliveryAgentsPage() {
   };
 
   const handleExport = async () => {
-    try {
-      // ✅ Backend now accepts 'delivery-agents' as an export type alias (see admin.service.ts)
-      const response = await api.get('/admin/export/delivery-agents', { responseType: 'blob' });
-      const url = window.URL.createObjectURL(new Blob([response.data]));
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', `delivery_agents_${new Date().toISOString()}.csv`);
-      link.click();
-      link.remove();
-      toast.success('Delivery agents exported successfully');
-    } catch (error) {
-      toast.error('Failed to export');
-    }
+    await downloadReportFile({ type: 'delivery-agents', format: 'xlsx' });
   };
 
   // ✅ New — wires up PATCH /admin/delivery-agents/:id/status, which existed on

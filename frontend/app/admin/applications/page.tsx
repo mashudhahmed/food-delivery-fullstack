@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { api } from '@/lib/api';
+import { downloadReportFile } from '@/lib/report-download';
 import {
   Eye,
   CheckCircle,
@@ -162,19 +163,7 @@ export default function ApplicationsPage() {
   };
 
   const handleExport = async () => {
-    try {
-      const response = await api.get('/admin/export/applications', { responseType: 'blob' });
-      const url = window.URL.createObjectURL(new Blob([response.data]));
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', `partner_applications_${new Date().toISOString().split('T')[0]}.csv`);
-      link.click();
-      link.remove();
-      toast.success('Applications exported successfully');
-    } catch (error) {
-      console.error('Failed to export applications:', error);
-      toast.error('Failed to export');
-    }
+    await downloadReportFile({ type: 'applications', format: 'xlsx' });
   };
 
   const ownerCount = useMemo(

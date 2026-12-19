@@ -26,6 +26,7 @@ import { CloudinaryModule } from './cloudinary/cloudinary.module';
 import { AuthService } from './auth/auth.service';
 import { AuditLog } from './common/entities/audit-log.entity';
 import { AuditLogModule } from './common/audit-log/audit-log.module';
+import { ReportsModule } from './reports/reports.module';
 import { DatabaseProvider } from './common/providers/database.provider';
 import { CacheModule } from './common/cache/cache.module';
 import { FeatureFlagsService } from './common/services/feature-flags.service';
@@ -174,6 +175,7 @@ const isProd = process.env.NODE_ENV === 'production';
     //QueueModule,
     PerformanceModule,
     AuditLogModule,
+    ReportsModule,
   ],
   controllers: [AppController],
   providers: [

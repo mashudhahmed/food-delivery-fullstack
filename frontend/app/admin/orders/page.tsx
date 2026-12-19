@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
+import { downloadReportFile } from '@/lib/report-download';
 import { Search, Download, RefreshCw, Eye, Filter, X, Package, Ban, Truck, Radio, SlidersHorizontal, CheckCircle2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Pagination from '@/components/Pagination';
@@ -207,18 +208,7 @@ export default function OrdersPage() {
   };
 
   const handleExport = async () => {
-    try {
-      const response = await api.get('/admin/export/orders', { responseType: 'blob' });
-      const url = window.URL.createObjectURL(new Blob([response.data]));
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', `orders_${new Date().toISOString()}.csv`);
-      link.click();
-      link.remove();
-      toast.success('Orders exported successfully');
-    } catch (error) {
-      toast.error('Failed to export');
-    }
+    await downloadReportFile({ type: 'orders', format: 'xlsx' });
   };
 
   const getStatusMeta = (status: string) => STATUS_META[status] || STATUS_META.pending;

@@ -29,6 +29,7 @@
 - **Interactive Maps** - White-theme English OpenStreetMap with click/drag exact pinning (Leaflet)
 - **Browser E2E Testing** - Playwright smoke & checkout UI tests (`npm run test:e2e`)
 - **Favorites System** - Save favorite restaurants and menu items
+- **Role-Based Reports & PDF Receipts** - Expandable sidebar Reports sub-menus (Admin, Owner, Agent) with date range, searchable restaurant filter, XLSX/CSV export, plus customer order history export and PDF order receipts
 - **Responsive Design** - Mobile-first responsive UI
 
 ---

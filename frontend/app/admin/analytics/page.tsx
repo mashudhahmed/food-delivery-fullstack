@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
+import { downloadReportFile } from '@/lib/report-download';
 import { DollarSign, ShoppingBag, TrendingUp, Download, RefreshCw } from 'lucide-react';
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import toast from 'react-hot-toast';
@@ -69,18 +70,7 @@ export default function AnalyticsPage() {
   };
 
   const handleExport = async () => {
-    try {
-      const response = await api.get('/admin/export/analytics', { responseType: 'blob' });
-      const url = window.URL.createObjectURL(new Blob([response.data]));
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', `analytics_${new Date().toISOString()}.csv`);
-      link.click();
-      link.remove();
-      toast.success('Analytics exported successfully');
-    } catch (error) {
-      toast.error('Failed to export');
-    }
+    await downloadReportFile({ type: 'analytics', format: 'xlsx' });
   };
 
   const calculateTotals = () => {

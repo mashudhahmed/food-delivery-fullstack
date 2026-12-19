@@ -14,6 +14,8 @@ import {
   BarChart3,
   History,
   Settings,
+  FileSpreadsheet,
+  ChevronDown,
   Menu,
   X,
 } from 'lucide-react';
@@ -35,6 +37,15 @@ const navItems = [
   { id: 'settings', label: 'Settings', icon: Settings, path: '/admin/settings' },
 ];
 
+const reportSubItems = [
+  { id: 'orders', label: 'Orders Report', icon: Package, path: '/admin/reports/orders' },
+  { id: 'analytics', label: 'Revenue & Analytics', icon: BarChart3, path: '/admin/reports/analytics' },
+  { id: 'users', label: 'Users Report', icon: Users, path: '/admin/reports/users' },
+  { id: 'restaurants', label: 'Restaurants Report', icon: Store, path: '/admin/reports/restaurants' },
+  { id: 'delivery-agents', label: 'Delivery Agents', icon: Truck, path: '/admin/reports/delivery-agents' },
+  { id: 'applications', label: 'Applications', icon: ClipboardList, path: '/admin/reports/applications' },
+];
+
 // Height of the global dashboard Navbar (Navbar.tsx uses h-16 = 4rem in its
 // isDashboardPage branch). The sidebar and its mobile toggle are offset by
 // this so they sit below it instead of overlapping it.
@@ -49,6 +60,9 @@ export default function AdminLayout({
   const pathname = usePathname();
   const [user, setUser] = useState<any>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [reportsOpen, setReportsOpen] = useState(
+    () => pathname?.startsWith('/admin/reports') ?? false,
+  );
 
   useEffect(() => {
     const currentUser = auth.getCurrentUser();
@@ -124,6 +138,62 @@ export default function AdminLayout({
               </Link>
             );
           })}
+
+          {/* Expandable Reports Sub-Menu */}
+          <div className="pt-1">
+            <button
+              type="button"
+              onClick={() => setReportsOpen((prev) => !prev)}
+              className={`group relative w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-150 ${
+                pathname?.startsWith('/admin/reports')
+                  ? 'bg-orange-50 text-orange-600'
+                  : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'
+              }`}
+            >
+              <span
+                className={`flex items-center justify-center w-9 h-9 rounded-lg shrink-0 transition-colors ${
+                  pathname?.startsWith('/admin/reports')
+                    ? 'bg-orange-500 text-white shadow-sm shadow-orange-200'
+                    : 'bg-gray-100 text-gray-500 group-hover:bg-white group-hover:text-gray-700'
+                }`}
+              >
+                <FileSpreadsheet className="w-4.5 h-4.5" />
+              </span>
+              {sidebarOpen && (
+                <>
+                  <span className="flex-1 text-left text-sm font-medium truncate">
+                    Reports
+                  </span>
+                  <ChevronDown
+                    className={`w-4 h-4 transition-transform ${
+                      reportsOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </>
+              )}
+            </button>
+            {sidebarOpen && reportsOpen && (
+              <div className="mt-1 ml-6 pl-3 border-l border-gray-200 space-y-0.5">
+                {reportSubItems.map((sub) => {
+                  const subActive = pathname === sub.path;
+                  return (
+                    <Link
+                      key={sub.id}
+                      href={sub.path}
+                      className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors ${
+                        subActive
+                          ? 'bg-orange-50 text-orange-600 font-semibold'
+                          : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'
+                      }`}
+                    >
+                      <sub.icon className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">{sub.label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </nav>
       </aside>
 

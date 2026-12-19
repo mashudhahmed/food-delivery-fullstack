@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
+import { downloadReportFile } from '@/lib/report-download';
 import { Star, Search, RefreshCw, Store, MapPin, Download, X, CheckCircle, ShieldCheck, Ban, Trash2, Phone, Mail } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Pagination from '@/components/Pagination';
@@ -170,18 +171,7 @@ export default function RestaurantsPage() {
   // ✅ New — export button was entirely missing even though the backend
   // has supported type: 'restaurants' since it was first written.
   const handleExport = async () => {
-    try {
-      const response = await api.get('/admin/export/restaurants', { responseType: 'blob' });
-      const url = window.URL.createObjectURL(new Blob([response.data]));
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', `restaurants_${new Date().toISOString()}.csv`);
-      link.click();
-      link.remove();
-      toast.success('Restaurants exported successfully');
-    } catch (error) {
-      toast.error('Failed to export');
-    }
+    await downloadReportFile({ type: 'restaurants', format: 'xlsx' });
   };
 
   // ⚠️ Search only refines the CURRENT page of results — with server-side

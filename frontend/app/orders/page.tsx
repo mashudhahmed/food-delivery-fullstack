@@ -10,6 +10,11 @@ import CancelOrderModal from '@/components/CancelOrderModal';
 import ReviewModal from '@/components/ReviewModal';
 import { wsService } from '../../lib/websocket';
 import {
+  downloadOrderReceiptPdf,
+  downloadReportFile,
+  ReportFormat,
+} from '@/lib/report-download';
+import {
   Package,
   Clock,
   ChevronRight,
@@ -21,6 +26,8 @@ import {
   Wallet,
   Star,
   Smartphone,
+  Download,
+  FileText,
 } from 'lucide-react';
 
 const STATUS_META: Record<string, { text: string; color: string; ring: string; dot: string }> = {
@@ -54,6 +61,23 @@ export default function OrdersPage() {
   const [timers, setTimers] = useState<Record<string, { minutes: number; seconds: number }>>({});
   const [reviewOrder, setReviewOrder] = useState<Order | null>(null);
   const [reviewedOrderIds, setReviewedOrderIds] = useState<Set<string>>(new Set());
+  const [exportFrom, setExportFrom] = useState('');
+  const [exportTo, setExportTo] = useState('');
+  const [exporting, setExporting] = useState(false);
+
+  const handleExportOrders = async (format: ReportFormat) => {
+    setExporting(true);
+    try {
+      await downloadReportFile({
+        type: 'orders',
+        format,
+        from: exportFrom || undefined,
+        to: exportTo || undefined,
+      });
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const filters = [
     { value: 'all', label: 'All Orders' },
@@ -213,9 +237,46 @@ export default function OrdersPage() {
     <div className="min-h-screen bg-gray-50 py-8">
       <div className="max-w-6xl mx-auto px-4">
         {/* Header */}
-        <div className="mb-6">
-          <h1 className="text-2xl font-bold text-gray-900">My Orders</h1>
-          <p className="text-sm text-gray-500 mt-1">Track and manage your orders</p>
+        <div className="mb-6 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900">My Orders</h1>
+            <p className="text-sm text-gray-500 mt-1">Track and manage your orders</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 bg-white p-2.5 rounded-xl border border-gray-200 shadow-sm">
+            <input
+              type="date"
+              value={exportFrom}
+              onChange={(e) => setExportFrom(e.target.value)}
+              aria-label="Export from date"
+              className="px-2.5 py-1.5 text-xs border border-gray-200 rounded-lg text-gray-700 focus:outline-none focus:ring-2 focus:ring-orange-500"
+            />
+            <span className="text-xs text-gray-400">to</span>
+            <input
+              type="date"
+              value={exportTo}
+              onChange={(e) => setExportTo(e.target.value)}
+              aria-label="Export to date"
+              className="px-2.5 py-1.5 text-xs border border-gray-200 rounded-lg text-gray-700 focus:outline-none focus:ring-2 focus:ring-orange-500"
+            />
+            <button
+              type="button"
+              disabled={exporting}
+              onClick={() => handleExportOrders('xlsx')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-orange-500 hover:bg-orange-600 disabled:opacity-60 text-white text-xs font-semibold rounded-lg transition"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Export XLSX
+            </button>
+            <button
+              type="button"
+              disabled={exporting}
+              onClick={() => handleExportOrders('csv')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gray-100 hover:bg-gray-200 disabled:opacity-60 text-gray-700 text-xs font-semibold rounded-lg transition"
+            >
+              <Download className="w-3.5 h-3.5" />
+              CSV
+            </button>
+          </div>
         </div>
 
         {/* Search Bar */}
@@ -328,7 +389,20 @@ export default function OrdersPage() {
                         </div>
 
                         {/* Right Section */}
-                        <div className="flex items-center justify-between sm:justify-end gap-6 shrink-0">
+                        <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              void downloadOrderReceiptPdf(order.id);
+                            }}
+                            title="Download Receipt (PDF)"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-gray-200 text-xs font-medium text-gray-600 hover:border-orange-300 hover:text-orange-600 hover:bg-orange-50 transition"
+                          >
+                            <FileText className="w-3.5 h-3.5" />
+                            Receipt PDF
+                          </button>
                           <div className="text-right">
                             <p className="text-xs text-gray-400">Total Amount</p>
                             <p className="text-xl font-bold text-orange-600 tabular-nums">৳{order.totalAmount}</p>

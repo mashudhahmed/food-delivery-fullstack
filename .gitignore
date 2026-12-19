@@ -56,7 +56,7 @@ Thumbs.db
 # Testing & Reports
 coverage/
 .nyc_output/
-*report*
+playwright-report/
 *.report.*
 
 # Temporary

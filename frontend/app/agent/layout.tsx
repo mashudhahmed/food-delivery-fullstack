@@ -12,6 +12,8 @@ import {
   Menu,
   X,
   ClipboardList,
+  FileSpreadsheet,
+  ChevronDown,
 } from 'lucide-react';
 
 // Navigation ONLY - the logo, portal title, notifications, profile menu and
@@ -25,6 +27,11 @@ const navItems = [
   { id: 'available', label: 'Available Orders', icon: ClipboardList, path: '/agent/available' },
   { id: 'earnings', label: 'Earnings', icon: DollarSign, path: '/agent/earnings' },
   { id: 'schedule', label: 'Schedule', icon: Calendar, path: '/agent/schedule' },
+];
+
+const reportSubItems = [
+  { id: 'deliveries', label: 'Delivery History', icon: Package, path: '/agent/reports/deliveries' },
+  { id: 'earnings', label: 'Earnings Report', icon: DollarSign, path: '/agent/reports/earnings' },
 ];
 
 // Height of the global dashboard Navbar (Navbar.tsx uses h-16 = 4rem in its
@@ -41,6 +48,9 @@ export default function AgentLayout({
   const pathname = usePathname();
   const [user, setUser] = useState<any>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [reportsOpen, setReportsOpen] = useState(
+    () => pathname?.startsWith('/agent/reports') ?? false,
+  );
 
   useEffect(() => {
     const currentUser = auth.getCurrentUser();
@@ -116,6 +126,62 @@ export default function AgentLayout({
               </Link>
             );
           })}
+
+          {/* Expandable Reports Sub-Menu */}
+          <div className="pt-1">
+            <button
+              type="button"
+              onClick={() => setReportsOpen((prev) => !prev)}
+              className={`group relative w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-150 ${
+                pathname?.startsWith('/agent/reports')
+                  ? 'bg-orange-50 text-orange-600'
+                  : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'
+              }`}
+            >
+              <span
+                className={`flex items-center justify-center w-9 h-9 rounded-lg shrink-0 transition-colors ${
+                  pathname?.startsWith('/agent/reports')
+                    ? 'bg-orange-500 text-white shadow-sm shadow-orange-200'
+                    : 'bg-gray-100 text-gray-500 group-hover:bg-white group-hover:text-gray-700'
+                }`}
+              >
+                <FileSpreadsheet className="w-4.5 h-4.5" />
+              </span>
+              {sidebarOpen && (
+                <>
+                  <span className="flex-1 text-left text-sm font-medium truncate">
+                    Reports
+                  </span>
+                  <ChevronDown
+                    className={`w-4 h-4 transition-transform ${
+                      reportsOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </>
+              )}
+            </button>
+            {sidebarOpen && reportsOpen && (
+              <div className="mt-1 ml-6 pl-3 border-l border-gray-200 space-y-0.5">
+                {reportSubItems.map((sub) => {
+                  const subActive = pathname === sub.path;
+                  return (
+                    <Link
+                      key={sub.id}
+                      href={sub.path}
+                      className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors ${
+                        subActive
+                          ? 'bg-orange-50 text-orange-600 font-semibold'
+                          : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'
+                      }`}
+                    >
+                      <sub.icon className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">{sub.label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </nav>
       </aside>
 

@@ -319,6 +319,7 @@ Full interactive docs available at **`/api-docs`** (Swagger UI).
 | Favorites | `GET /favorites`, `POST /favorites`, `DELETE /favorites/:restaurantId` |
 | Notifications | `GET /notifications`, `PATCH /notifications/:id/read` |
 | Uploads | `POST /uploads/restaurant`, `POST /uploads/menu-item` |
+| Reports & Receipts | `GET /reports/:type` (`xlsx`/`csv`, date range & role-scoped), `GET /reports/orders/:orderId/receipt` (PDF receipt) |
 
 ---
 

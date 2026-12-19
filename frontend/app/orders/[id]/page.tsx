@@ -12,8 +12,10 @@ import CancelOrderModal from '@/components/CancelOrderModal';
 import ReviewModal from '@/components/ReviewModal';
 import { wsService } from '@/lib/websocket';
 import { playOrderUpdateSound } from '@/lib/sound';
+import { downloadOrderReceiptPdf } from '@/lib/report-download';
 import {
   ChevronLeft,
+  Download,
   MapPin,
   Phone,
   Clock,
@@ -341,14 +343,24 @@ export default function OrderDetailPage() {
     <>
       <div className="min-h-screen bg-gray-50 py-8">
         <div className="max-w-4xl mx-auto px-4">
-          {/* Back Button */}
-          <button
-            onClick={() => router.back()}
-            className="flex items-center gap-2 text-sm text-gray-500 hover:text-orange-600 transition mb-6"
-          >
-            <ChevronLeft className="w-4 h-4" />
-            Back
-          </button>
+          {/* Top Bar: Back + Download Receipt PDF */}
+          <div className="flex items-center justify-between gap-4 mb-6">
+            <button
+              onClick={() => router.back()}
+              className="flex items-center gap-2 text-sm text-gray-500 hover:text-orange-600 transition"
+            >
+              <ChevronLeft className="w-4 h-4" />
+              Back
+            </button>
+            <button
+              type="button"
+              onClick={() => void downloadOrderReceiptPdf(order.id)}
+              className="inline-flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 hover:border-orange-300 hover:bg-orange-50 text-gray-700 hover:text-orange-600 rounded-xl text-sm font-medium shadow-sm transition"
+            >
+              <Download className="w-4 h-4" />
+              Download Receipt (PDF)
+            </button>
+          </div>
 
           {/* Order Header Card */}
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm shadow-black/2 overflow-hidden mb-6">

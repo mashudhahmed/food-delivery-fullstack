@@ -2,6 +2,7 @@
 
 import { useEffect, useState, JSX, useCallback } from 'react';
 import { api } from '@/lib/api';
+import { downloadReportFile } from '@/lib/report-download';
 import {
   Search,
   Download,
@@ -213,19 +214,7 @@ export default function UsersPage() {
   };
 
   const handleExport = async () => {
-    try {
-      const response = await api.get('/admin/export/users', { responseType: 'blob' });
-      const url = window.URL.createObjectURL(new Blob([response.data]));
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', `users_${new Date().toISOString().split('T')[0]}.csv`);
-      link.click();
-      link.remove();
-      toast.success('Users exported successfully');
-    } catch (error) {
-      console.error('Failed to export users:', error);
-      toast.error('Failed to export');
-    }
+    await downloadReportFile({ type: 'users', format: 'xlsx' });
   };
 
   const handleStatusChange = async (userId: string, newStatus: string) => {

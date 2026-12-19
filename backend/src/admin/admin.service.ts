@@ -1062,7 +1062,9 @@ export class AdminService {
         );
     }
 
-    if (data.length === 0) return 'No data available';
+    if (data.length === 0) {
+      throw new NotFoundException('No data found to export');
+    }
 
     const escapeCsvField = (value: any): string => {
       if (value === undefined || value === null) return '';

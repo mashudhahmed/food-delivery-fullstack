@@ -31,7 +31,7 @@
 - **Swagger UI** - Interactive API documentation at `/api-docs`
 - **Rate Limiting** - Throttler guard (10 req/min per IP)
 - **Input Validation** - Global ValidationPipe with whitelist and transform
-- **Data Export** - CSV export for users, orders, restaurants
+- **Data Export & Reports** - Role-scoped XLSX (with centered QuickBite logo, date range & totals) & CSV reports, plus PDF order receipts/vouchers
 - **File Uploads** - Restaurant and menu item images
 
 ---
@@ -212,6 +212,13 @@ Base URL: `http://localhost:3001/api/v1`
 | GET    | /favorites               | Yes  | Get favorites    |
 | POST   | /favorites               | Yes  | Add to favorites |
 | DELETE | /favorites/:restaurantId | Yes  | Remove favorite  |
+
+### Reports & Receipts
+
+| Method | Endpoint                        | Auth | Description                                                       |
+|--------|---------------------------------|------|-------------------------------------------------------------------|
+| GET    | /reports/:type                  | Yes  | Role-scoped XLSX/CSV report (`from`, `to`, `format`, `restaurantId`) |
+| GET    | /reports/orders/:orderId/receipt | Yes  | Download PDF order receipt / voucher                              |
 
 ### Notifications
 
